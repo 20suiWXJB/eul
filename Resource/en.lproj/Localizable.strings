@@ -226,3 +226,9 @@
 "ui.widget.local_debug_unavailable" = "Widget data sharing could not be initialized.";
 
 "show_status_bar_unit" = "Show units in status bar";
+
+// MARK: Liquid Glass
+"ui.liquid_glass_intensity" = "Liquid Glass intensity";
+"ui.liquid_glass_style" = "Menu glass style";
+"ui.liquid_glass_style.clear" = "Clear";
+"ui.liquid_glass_style.card" = "Card";

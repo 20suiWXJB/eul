@@ -83,6 +83,6 @@ struct BatteryMenuBlockView: View {
                 }
             }
         }
-        .menuBlock()
+        .liquidGlassBlockWithPreference()
     }
 }

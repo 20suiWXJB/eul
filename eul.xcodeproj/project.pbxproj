@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		181FF93B30A071BC00CFC137 /* LiquidGlassBackground.swift in Sources */ = {isa = PBXBuildFile; fileRef = 181FF93A30A071BC00CFC137 /* LiquidGlassBackground.swift */; };
 		62F2125925BBF5B700642EE8 /* TopStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 62F2125825BBF5B700642EE8 /* TopStore.swift */; };
 		6C02715F25BD40EA006C54E6 /* SystemProfiler.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C02715E25BD40EA006C54E6 /* SystemProfiler.swift */; };
 		6C02716325BD55C4006C54E6 /* String.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C02716225BD55C4006C54E6 /* String.swift */; };
@@ -349,6 +350,7 @@
 /* Begin PBXFileReference section */
 		07580066265EA20F00D8ACB6 /* my */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = my; path = my.lproj/Localizable.strings; sourceTree = "<group>"; };
 		153727D22659346C006D94B3 /* zh-Hant */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hant"; path = "zh-Hant.lproj/Localizable.strings"; sourceTree = "<group>"; };
+		181FF93A30A071BC00CFC137 /* LiquidGlassBackground.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiquidGlassBackground.swift; sourceTree = "<group>"; };
 		62F2125825BBF5B700642EE8 /* TopStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TopStore.swift; sourceTree = "<group>"; };
 		6C02715E25BD40EA006C54E6 /* SystemProfiler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SystemProfiler.swift; sourceTree = "<group>"; };
 		6C02716225BD55C4006C54E6 /* String.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = String.swift; sourceTree = "<group>"; };
@@ -629,6 +631,7 @@
 		6C16BF032552EEB100CCF5B7 /* Components */ = {
 			isa = PBXGroup;
 			children = (
+				181FF93A30A071BC00CFC137 /* LiquidGlassBackground.swift */,
 				6C580539250CAEC3007F467A /* StatusBarTextView.swift */,
 				6C79AD372539F9030033845C /* MenuActionButtonView.swift */,
 				6C5FBD4F253C83520016F3A2 /* MenuActionTextView.swift */,
@@ -1426,6 +1429,7 @@
 				6C5FBD50253C83520016F3A2 /* MenuActionTextView.swift in Sources */,
 				62F2125925BBF5B700642EE8 /* TopStore.swift in Sources */,
 				6C1FA40E24AA162800CA7F71 /* Refreshable.swift in Sources */,
+				181FF93B30A071BC00CFC137 /* LiquidGlassBackground.swift in Sources */,
 				6C321FBD25B5C46B00BFED76 /* BluetoothStore.swift in Sources */,
 				6C572D7F254EFD4700EF9904 /* DiskStore.swift in Sources */,
 				6C321FC025B5C8EF00BFED76 /* BluetoothMenuBlockView.swift in Sources */,

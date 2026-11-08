@@ -70,6 +70,6 @@ struct CpuMenuBlockView: View {
                 .frame(height: 102) // fix size to avoid jitter in menu view
             }
         }
-        .menuBlock()
+        .liquidGlassBlockWithPreference()
     }
 }

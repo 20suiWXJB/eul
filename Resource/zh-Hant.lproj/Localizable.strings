@@ -225,3 +225,9 @@
 "widget.network.description" = "顯示網路相關訊息";
 
 "show_status_bar_unit" = "在狀態列顯示單位";
+
+// MARK: Liquid Glass
+"ui.liquid_glass_intensity" = "液態玻璃強度";
+"ui.liquid_glass_style" = "選單玻璃樣式";
+"ui.liquid_glass_style.clear" = "通透";
+"ui.liquid_glass_style.card" = "卡片";

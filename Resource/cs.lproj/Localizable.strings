@@ -224,3 +224,9 @@
 "widget.network.description" = "Zobrazit informace o síti";
 
 "show_status_bar_unit" = "Zobrazit jednotky ve stavovém řádku";
+
+// MARK: Liquid Glass
+"ui.liquid_glass_intensity" = "Intenzita Liquid Glass";
+"ui.liquid_glass_style" = "Styl skla nabídky";
+"ui.liquid_glass_style.clear" = "Čirý";
+"ui.liquid_glass_style.card" = "Karta";

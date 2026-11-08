@@ -47,6 +47,6 @@ struct GpuMenuBlockView: View {
             }
         }
         .padding(.top, 2)
-        .menuBlock()
+        .liquidGlassBlockWithPreference()
     }
 }

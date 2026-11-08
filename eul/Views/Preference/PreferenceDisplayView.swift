@@ -62,6 +62,42 @@ extension Preference {
                 Toggle(isOn: $preference.showStatusBarUnit) {
                     Text("show_status_bar_unit".localized())
                 }
+
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("ui.liquid_glass_style".localized())
+                    Picker("ui.liquid_glass_style".localized(), selection: $preference.liquidGlassStyle) {
+                        ForEach(LiquidGlassStyle.allCases) { style in
+                            Text("ui.liquid_glass_style.\(style.rawValue)".localized())
+                                .tag(style)
+                        }
+                    }
+                    .labelsHidden()
+                    .pickerStyle(.segmented)
+                    .frame(width: 200)
+                }
+
+                // Liquid Glass intensity. 0.2 is still a visible glass card;
+                // 1.0 gives the strongest rim, sheen and shadow.
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack {
+                        Text("ui.liquid_glass_intensity".localized())
+                        Spacer()
+                        Text(String(format: "%.0f%%", preference.liquidGlassIntensity * 100))
+                            .foregroundColor(.secondary)
+                    }
+                    .frame(width: 200)
+                    Slider(
+                        value: $preference.liquidGlassIntensity,
+                        in: PreferenceStore.liquidGlassIntensityRange,
+                        step: 0.05
+                    )
+                    .frame(width: 200)
+                    LiquidGlassPreview(
+                        intensity: preference.liquidGlassIntensity,
+                        style: preference.liquidGlassStyle
+                    )
+                    .frame(width: 200, height: 56)
+                }
             }
             .padding(.vertical, 8)
         }

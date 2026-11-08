@@ -224,3 +224,9 @@
 "widget.network.description" = "Переглядайте інформацію про стан мережі";
 
 "show_status_bar_unit" = "Показувати одиниці у рядку стану";
+
+// MARK: Liquid Glass
+"ui.liquid_glass_intensity" = "Інтенсивність Liquid Glass";
+"ui.liquid_glass_style" = "Стиль скла меню";
+"ui.liquid_glass_style.clear" = "Прозорий";
+"ui.liquid_glass_style.card" = "Картка";

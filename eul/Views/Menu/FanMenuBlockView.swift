@@ -27,6 +27,6 @@ struct FanMenuBlockView: View {
             }
         }
         .padding(.top, 2)
-        .menuBlock()
+        .liquidGlassBlockWithPreference()
     }
 }

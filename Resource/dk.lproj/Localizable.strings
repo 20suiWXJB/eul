@@ -166,3 +166,9 @@
 "widget.network.description" = "Vis netværk-oplysninger";
 
 "show_status_bar_unit" = "Vis enheder i statuslinjen";
+
+// MARK: Liquid Glass
+"ui.liquid_glass_intensity" = "Liquid Glass-intensitet";
+"ui.liquid_glass_style" = "Menu-glasstil";
+"ui.liquid_glass_style.clear" = "Klar";
+"ui.liquid_glass_style.card" = "Kort";

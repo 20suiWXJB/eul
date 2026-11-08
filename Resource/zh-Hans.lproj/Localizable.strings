@@ -227,3 +227,9 @@
 "ui.widget.local_debug_unavailable" = "当前无法初始化小组件数据共享。";
 
 "show_status_bar_unit" = "在状态栏显示单位";
+
+// MARK: Liquid Glass
+"ui.liquid_glass_intensity" = "液态玻璃强度";
+"ui.liquid_glass_style" = "菜单玻璃样式";
+"ui.liquid_glass_style.clear" = "通透";
+"ui.liquid_glass_style.card" = "卡片";

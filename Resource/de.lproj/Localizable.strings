@@ -224,3 +224,9 @@
 "widget.network.description" = "Netzwerkinformationen anzeigen";
 
 "show_status_bar_unit" = "Einheiten in der Menüleiste anzeigen";
+
+// MARK: Liquid Glass
+"ui.liquid_glass_intensity" = "Liquid-Glass-Intensität";
+"ui.liquid_glass_style" = "Menüglas-Stil";
+"ui.liquid_glass_style.clear" = "Klar";
+"ui.liquid_glass_style.card" = "Karte";

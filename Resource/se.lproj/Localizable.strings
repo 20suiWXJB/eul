@@ -174,3 +174,9 @@ Copyright © 2020 Gao Sun. All rights reserved.
 "widget.network.description" = "Visa nätverksdetaljer";
 
 "show_status_bar_unit" = "Visa enheter i statusfältet";
+
+// MARK: Liquid Glass
+"ui.liquid_glass_intensity" = "Liquid Glass-intensitet";
+"ui.liquid_glass_style" = "Menyglasstil";
+"ui.liquid_glass_style.clear" = "Klar";
+"ui.liquid_glass_style.card" = "Kort";

@@ -84,6 +84,6 @@ struct DiskMenuBlockView: View {
             }
         }
         .padding(.top, 2)
-        .menuBlock()
+        .liquidGlassBlockWithPreference()
     }
 }

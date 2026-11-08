@@ -224,3 +224,9 @@
 "widget.network.description" = "Hálózati információ megjelenítése";
 
 "show_status_bar_unit" = "Mértékegységek megjelenítése az állapotsávban";
+
+// MARK: Liquid Glass
+"ui.liquid_glass_intensity" = "Liquid Glass intenzitás";
+"ui.liquid_glass_style" = "Menüüveg stílus";
+"ui.liquid_glass_style.clear" = "Áttetsző";
+"ui.liquid_glass_style.card" = "Kártya";

@@ -80,6 +80,6 @@ struct MemoryMenuBlockView: View {
                 .frame(height: 102)
             }
         }
-        .menuBlock()
+        .liquidGlassBlockWithPreference()
     }
 }

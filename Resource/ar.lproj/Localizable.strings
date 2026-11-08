@@ -225,3 +225,9 @@
 "widget.network.description" = "Display network information";
 
 "show_status_bar_unit" = "إظهار الوحدات في شريط الحالة";
+
+// MARK: Liquid Glass
+"ui.liquid_glass_intensity" = "شدة Liquid Glass";
+"ui.liquid_glass_style" = "نمط زجاج القائمة";
+"ui.liquid_glass_style.clear" = "شفاف";
+"ui.liquid_glass_style.card" = "بطاقة";

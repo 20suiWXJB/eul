@@ -57,7 +57,7 @@ struct BluetoothMenuBlockView: View {
             }
         }
         .padding(.top, 2)
-        .menuBlock()
+        .liquidGlassBlockWithPreference()
         .onAppear {
             bluetoothStore.fetch()
         }

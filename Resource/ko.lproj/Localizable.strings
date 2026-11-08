@@ -227,3 +227,9 @@ battery.timeRemaining = "Time Rem.";
 "widget.network.description" = "네트워크 정보를 표시합니다";
 
 "show_status_bar_unit" = "상태 표시줄에 단위 표시";
+
+// MARK: Liquid Glass
+"ui.liquid_glass_intensity" = "리퀴드 글래스 강도";
+"ui.liquid_glass_style" = "메뉴 유리 스타일";
+"ui.liquid_glass_style.clear" = "투명";
+"ui.liquid_glass_style.card" = "카드";

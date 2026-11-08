@@ -224,3 +224,9 @@
 "widget.network.description" = "แสดงข้อมูลเครือข่าย";
 
 "show_status_bar_unit" = "แสดงหน่วยในแถบสถานะ";
+
+// MARK: Liquid Glass
+"ui.liquid_glass_intensity" = "ความเข้มของ Liquid Glass";
+"ui.liquid_glass_style" = "สไตล์แก้วเมนู";
+"ui.liquid_glass_style.clear" = "โปร่งใส";
+"ui.liquid_glass_style.card" = "การ์ด";

@@ -225,3 +225,9 @@
 "widget.network.description" = "Сүлжээ мэдээлэл харах";
 
 "show_status_bar_unit" = "Статус мөрөнд нэгжийг харуулах";
+
+// MARK: Liquid Glass
+"ui.liquid_glass_intensity" = "Liquid Glass-ийн эрчим";
+"ui.liquid_glass_style" = "Цэсний шилний хэв";
+"ui.liquid_glass_style.clear" = "Тунгалаг";
+"ui.liquid_glass_style.card" = "Карт";

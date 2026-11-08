@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Rework the menu's liquid glass cards: use a translucent SwiftUI surface with a specular rim, sheen and shadow instead of nesting blur views inside `NSMenu`, where they rendered as flat cards.
+- Add an adjustable Liquid Glass intensity setting with a live preview and migrate the previous inverted opacity preference.
+- Add a clear menu-glass style that lets the system Liquid Glass show through, and make it the default on macOS 26+; keep the card style as an option.
+
 ## 1.6.4 — 2026-11-06
 
 - Fix the container background API warning in CPU, memory, battery, and network widgets on macOS 14 and later, while retaining macOS 12 compatibility and existing widget padding.

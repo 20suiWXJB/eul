@@ -66,6 +66,10 @@ class PreferenceStore: ObservableObject {
     @Published var isUpdateAvailable: Bool? = false
     @Published var checkUpdateFailed = true
     @Published var appearanceMode = Preference.appearance.auto
+    static let defaultLiquidGlassIntensity = 0.8
+    static let liquidGlassIntensityRange = 0.2...1.0
+    @Published var liquidGlassIntensity: Double = PreferenceStore.defaultLiquidGlassIntensity
+    @Published var liquidGlassStyle = LiquidGlassStyle.defaultForCurrentOS
 
     var json: JSON {
         JSON([
@@ -84,6 +88,8 @@ class PreferenceStore: ObservableObject {
             "appearance": appearanceMode.rawValue,
             "upgradeMethod": upgradeMethod.rawValue,
             "showStatusBarUnit": showStatusBarUnit,
+            "liquidGlassIntensity": liquidGlassIntensity,
+            "liquidGlassStyle": liquidGlassStyle.rawValue,
         ])
     }
 
@@ -126,6 +132,10 @@ class PreferenceStore: ObservableObject {
             isUpdateAvailable = false
             checkUpdateFailed = true
         }
+    }
+
+    static func clampLiquidGlassIntensity(_ value: Double) -> Double {
+        min(max(value, liquidGlassIntensityRange.lowerBound), liquidGlassIntensityRange.upperBound)
     }
 
     func loadFromDefaults() {
@@ -179,6 +189,17 @@ class PreferenceStore: ObservableObject {
                 }
                 if let value = data["showStatusBarUnit"].bool {
                     showStatusBarUnit = value
+                }
+                if let value = data["liquidGlassIntensity"].double {
+                    liquidGlassIntensity = Self.clampLiquidGlassIntensity(value)
+                } else if let legacyOpacity = data["liquidGlassOpacity"].double {
+                    // The previous setting was inverted: 0 was the strongest
+                    // glass and 1 was the weakest. Also keep migrated settings
+                    // at or above a visible baseline.
+                    liquidGlassIntensity = Self.clampLiquidGlassIntensity(max(1 - legacyOpacity, 0.6))
+                }
+                if let raw = data["liquidGlassStyle"].string, let value = LiquidGlassStyle(rawValue: raw) {
+                    liquidGlassStyle = value
                 }
             } catch {
                 print("Unable to get preference data from user defaults")

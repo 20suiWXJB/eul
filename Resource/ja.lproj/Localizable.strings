@@ -224,3 +224,9 @@
 "widget.network.description" = "ネットワークの情報を表示します。";
 
 "show_status_bar_unit" = "ステータスバーに単位を表示";
+
+// MARK: Liquid Glass
+"ui.liquid_glass_intensity" = "リキッドグラスの強さ";
+"ui.liquid_glass_style" = "メニューのガラススタイル";
+"ui.liquid_glass_style.clear" = "クリア";
+"ui.liquid_glass_style.card" = "カード";

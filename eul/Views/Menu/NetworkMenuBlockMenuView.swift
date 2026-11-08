@@ -50,6 +50,6 @@ struct NetworkMenuBlockMenuView: View {
                 .frame(height: 58, alignment: .top)
             }
         }
-        .menuBlock()
+        .liquidGlassBlockWithPreference()
     }
 }

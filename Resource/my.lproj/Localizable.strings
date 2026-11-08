@@ -223,3 +223,9 @@
 "widget.network.description" = "ကွန်ယက် အချက်အလက်များပြပါ";
 
 "show_status_bar_unit" = "အခြေအနေဘားတွင် ယူနစ်များပြသရန်";
+
+// MARK: Liquid Glass
+"ui.liquid_glass_intensity" = "Liquid Glass အပြင်းအထန်";
+"ui.liquid_glass_style" = "မီနူးဖန်သားပုံစံ";
+"ui.liquid_glass_style.clear" = "ကြည်လင်";
+"ui.liquid_glass_style.card" = "ကတ်";

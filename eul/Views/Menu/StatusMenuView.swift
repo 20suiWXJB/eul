@@ -38,6 +38,7 @@ struct StatusMenuView: SizeChangeView {
         .frame(minWidth: uiStore.menuWidth)
         .fixedSize()
         .animation(.none)
+        .background(LiquidGlassBackdrop(style: preferenceStore.liquidGlassStyle))
         .background(GeometryReader { self.reportSize($0) })
         .onPreferenceChange(SizePreferenceKey.self, perform: { value in
             if let size = value.first {
