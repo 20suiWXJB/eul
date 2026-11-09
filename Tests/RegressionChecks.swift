@@ -73,6 +73,8 @@ func checkRegressions() throws {
     let badTemperature: NSDictionary = ["PerformanceStatistics": ["Device Utilization %": 2, "Temperature(C)": Double.infinity]]
     precondition(GPU.statistic(from: badTemperature)!.temperature == nil)
 
+    checkBatteryCapacity()
+
     try checkWidgetSharing()
     print("PASS: SMC layout/decoding, missing readings/recovery, sensor groups, GPU registry/PCI matching")
 }
@@ -129,6 +131,87 @@ func checkWidgetSharing() throws {
     print("PASS: isolated Widget storage, Codable/cross-process reads, missing/corrupt data, 60-second expiry and timeline")
 }
 
+func checkBatteryCapacity() {
+    // macOS 26/27 on Apple Silicon: the mAh values live in the BatteryData
+    // dictionaries, while the top-level capacities are percentages.
+    let modern = BatteryCapacityInfo(
+        topLevel: ["MaxCapacity": 100, "CurrentCapacity": 80, "CycleCount": 47],
+        topBatteryData: [
+            "DesignCapacity": 6249,
+            "FullChargeCapacity": 6217,
+            "NominalChargeCapacity": 6369,
+            "RemainingCapacity": 4913,
+            "MaxCapacity": 100,
+            "CurrentCapacity": 80,
+        ],
+        packBatteryData: [
+            "DesignCapacity": 6249,
+            "AppleRawMaxCapacity": 6217,
+            "AppleRawCurrentCapacity": 4913,
+        ]
+    )
+    precondition(modern.designCapacity == 6249)
+    precondition(modern.fullChargeCapacity == 6217)
+    precondition(modern.currentCapacity == 4913)
+    let modernHealth = modern.health!
+    precondition(abs(modernHealth - 0.99488) < 0.00001)
+    precondition(Int((modernHealth * 100).rounded()) == 99)
+
+    // Intel layout: legacy top-level keys are in mAh and there is no BatteryData.
+    let intel = BatteryCapacityInfo(
+        topLevel: ["DesignCapacity": 6075, "AppleRawMaxCapacity": 4957, "CurrentCapacity": 3000, "MaxCapacity": 5000],
+        topBatteryData: nil,
+        packBatteryData: nil
+    )
+    precondition(intel.designCapacity == 6075)
+    precondition(intel.fullChargeCapacity == 4957)
+    precondition(intel.currentCapacity == 3000)
+    precondition(abs(intel.health! - 0.81596) < 0.0001)
+
+    // Apple Silicon before macOS 26: the raw capacity was still at the top level.
+    let legacyAppleSilicon = BatteryCapacityInfo(
+        topLevel: ["DesignCapacity": 5200, "AppleRawMaxCapacity": 5100, "CurrentCapacity": 2600],
+        topBatteryData: nil,
+        packBatteryData: nil
+    )
+    precondition(legacyAppleSilicon.designCapacity == 5200)
+    precondition(legacyAppleSilicon.fullChargeCapacity == 5100)
+    precondition(legacyAppleSilicon.currentCapacity == 2600)
+
+    // Percentage-only machines must not report percentages as mAh.
+    let unsupported = BatteryCapacityInfo(
+        topLevel: ["MaxCapacity": 100, "CurrentCapacity": 80],
+        topBatteryData: nil,
+        packBatteryData: nil
+    )
+    precondition(unsupported.designCapacity == nil)
+    precondition(unsupported.fullChargeCapacity == nil)
+    precondition(unsupported.currentCapacity == nil)
+    precondition(unsupported.health == nil)
+
+    // Zero/negative values are treated as missing; over-capacity is clamped.
+    let invalid = BatteryCapacityInfo(
+        topLevel: ["DesignCapacity": 0, "AppleRawMaxCapacity": -5],
+        topBatteryData: ["DesignCapacity": 0],
+        packBatteryData: ["AppleRawMaxCapacity": 0]
+    )
+    precondition(invalid.health == nil)
+    let oversized = BatteryCapacityInfo(
+        topLevel: ["DesignCapacity": 100, "AppleRawMaxCapacity": 105],
+        topBatteryData: nil,
+        packBatteryData: nil
+    )
+    precondition(oversized.health == 1.0)
+
+    // The shared widget entry uses the same clamping and stays N/A when missing.
+    let entry = BatteryEntry(capacity: 4913, maxCapacity: 6217, designCapacity: 6249)
+    precondition(abs(entry.health - 0.99488) < 0.00001)
+    precondition(BatteryEntry(maxCapacity: 100, designCapacity: 0).health.isNaN)
+    precondition(BatteryEntry(maxCapacity: 105, designCapacity: 100).health == 1.0)
+
+    print("PASS: battery capacity resolution (Apple Silicon BatteryData, Intel fallback) and health clamping")
+}
+
 func probeHardware() throws {
     try SMCKit.open()
     defer { SMCKit.close() }
@@ -142,6 +225,14 @@ func probeHardware() throws {
     for id in 0..<(try SMCKit.fanCount()) {
         print("FAN", id, "current", try SMCKit.fanCurrentSpeed(id), "min", try SMCKit.fanMinSpeed(id), "max", try SMCKit.fanMaxSpeed(id))
     }
+    let battery = IOHelper.batteryCapacity()
+    print(
+        "BATTERY",
+        "design", battery.designCapacity as Any,
+        "full", battery.fullChargeCapacity as Any,
+        "current", battery.currentCapacity as Any,
+        "health", battery.health.map { String(format: "%.2f%%", $0 * 100) } as Any
+    )
     for gpu in GPU.getGPUs() ?? [] {
         print("GPU", gpu.model ?? "N/A", "registryID", gpu.registryID ?? 0)
         for _ in 0..<5 {

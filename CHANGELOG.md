@@ -6,6 +6,7 @@
 - Add an adjustable Liquid Glass intensity setting with a live preview and migrate the previous inverted opacity preference.
 - Add a clear menu-glass style that lets the system Liquid Glass show through, and make it the default on macOS 26+; keep the card style as an option.
 - Replace the NSMenu-based popup with a custom glass panel: native `NSGlassEffectView` on macOS 26+, `NSVisualEffectView` on older systems, with outside-click, Esc, and status-item toggle handling.
+- Fix battery health showing `N/A` and the mAh values being wrong on macOS 26+ Apple Silicon: read the design/full-charge/remaining capacities from the `AppleSmartBattery` `BatteryData` dictionaries (keeping the legacy Intel top-level keys as fallbacks) and show the real capacity ratio as the health percentage.
 
 ## 1.6.4 — 2026-11-06
 

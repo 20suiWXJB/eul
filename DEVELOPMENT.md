@@ -164,3 +164,11 @@ Xcode 27.2 已安装并启用，`xcodebuild -checkFirstLaunchStatus` 检查通�
 arm64 Debug 和 arm64/x86_64 Release 构建均通过，日志分别为 `/private/tmp/eul-widget-sharing-debug.log`、`/private/tmp/eul-widget-sharing-release.log`。Release 按现有打包流程重签 helper 和主程序后，`codesign --verify --deep --strict` 通过，已原位安装并启动 `/Applications/eul.app`；此前应用备份为 `/private/tmp/eul-widget-sharing-backup-1p5sifxs/eul.app`。
 
 实机已确认新偏好域持续写入 CPU、内存、网络和电池实时数据，日志未见新的共享写入权限错误。桌面原组件曾保留系统占位图；用户重新添加后确认正常。没有单独完成四类组件逐一截图或退出主程序后的 60 秒过期及重启恢复实机验收；过期逻辑由上述回归检查覆盖。
+
+## 电池健康修复（2026-11-09）
+
+macOS 26/27 在 Apple Silicon 上把 `AppleSmartBattery` 的 `DesignCapacity` / `AppleRawMaxCapacity` 移入 `BatteryData` 字典，顶层 `MaxCapacity` / `CurrentCapacity` 变为百分比（本机为 100 / 80）。SystemKit 0.0.12 只读顶层，`designCapacity` 因此为 0：面板与 Widget 健康度显示 `N/A`，`maxCapacity` 又用百分比冒充 mAh（面板显示“最大容量 100 mAh”）。
+
+修复只改应用侧读取，不修改固定版本的 SystemKit：新增 `IOHelper.batteryCapacity()`，读取 `AppleSmartBattery` 与 `AppleSmartBatteryPack` 的 `BatteryData`（DesignCapacity / FullChargeCapacity / NominalChargeCapacity / AppleRawMaxCapacity / RemainingCapacity / AppleRawCurrentCapacity），并保留 Intel 顶层旧键回退；顶层 `CurrentCapacity` 仅在完全没有 `BatteryData`（旧 Intel 布局）时使用。健康度 = FullChargeCapacity / DesignCapacity，统一截断到 0…100%，数据缺失时为 NaN 并继续显示 `N/A`。
+
+本机（Mac16,8，macOS 27.0.1）实测：DesignCapacity 6249 mAh、FullChargeCapacity / AppleRawMaxCapacity 6217 mAh、RemainingCapacity / AppleRawCurrentCapacity 4913 mAh，健康度 99%（6217/6249 = 99.49%）；macOS 系统设置自身显示 100%，差异来自系统取整/平滑，属预期。验证：`/usr/bin/python3 Tests/run-regressions.py`（新增 BatteryData/Intel 回退/缺失/截断用例）、`--hardware` 的 `BATTERY` 行，以及 Debug 构建后读取 `com.gaosun.eul.widget-data` 中 `BatteryEntry` 的 capacity/maxCapacity/designCapacity。

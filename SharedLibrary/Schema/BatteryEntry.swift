@@ -63,6 +63,9 @@ public struct BatteryEntry: SharedWidgetEntry {
     }
 
     public var health: Double {
-        Double(maxCapacity) / Double(designCapacity)
+        guard designCapacity > 0, maxCapacity > 0 else {
+            return .nan
+        }
+        return min(max(Double(maxCapacity) / Double(designCapacity), 0), 1)
     }
 }

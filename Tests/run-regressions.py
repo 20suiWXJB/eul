@@ -17,6 +17,8 @@ sources = [
     "SharedLibrary/Schema/SharedWidgetEntry.swift",
     "SharedLibrary/Schema/StandardProvider.swift",
     "SharedLibrary/Schema/MemoryEntry.swift",
+    "SharedLibrary/Schema/BatteryEntry.swift",
+    "SharedLibrary/Extension/Double.swift",
     "SharedLibrary/Utilities/Container.swift",
     "eul/Utilities/SMC.swift",
     "eul/Schema/TemperatureData.swift",

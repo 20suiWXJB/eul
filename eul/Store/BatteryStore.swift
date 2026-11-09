@@ -32,7 +32,10 @@ class BatteryStore: ObservableObject, Refreshable {
     }
 
     var health: Double {
-        Double(maxCapacity) / Double(designCapacity)
+        guard designCapacity > 0, maxCapacity > 0 else {
+            return .nan
+        }
+        return min(max(Double(maxCapacity) / Double(designCapacity), 0), 1)
     }
 
     @objc func refresh() {
@@ -48,9 +51,10 @@ class BatteryStore: ObservableObject, Refreshable {
         acPowered = battery.isACPowered()
         charged = battery.isCharged()
         charging = battery.isCharging()
-        capacity = battery.currentCapacity()
-        maxCapacity = battery.maxCapactiy()
-        designCapacity = battery.designCapacity()
+        let capacityInfo = IOHelper.batteryCapacity()
+        capacity = capacityInfo.currentCapacity ?? 0
+        maxCapacity = capacityInfo.fullChargeCapacity ?? 0
+        designCapacity = capacityInfo.designCapacity ?? 0
         cycleCount = battery.cycleCount()
         timeRemaining = io.powerSource == .battery ? battery.timeRemainingFormatted() : "∞"
         _ = battery.close()
