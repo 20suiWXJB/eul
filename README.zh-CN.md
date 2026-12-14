@@ -1,87 +1,105 @@
 <p align="center">
-  <img src="https://user-images.githubusercontent.com/14722250/93017676-1a009c00-f5fd-11ea-9b8e-c69c2cd4fa89.png" height=64 />
+  <img src="Resource/Assets.xcassets/AppIcon.appiconset/eul@128px.png" width="80" alt="eul 图标">
+</p>
+<h1 align="center">eul</h1>
+<p align="center">
+  <strong>在 Mac 菜单栏看读数，点一下看趋势和活跃进程。</strong><br>
+  macOS 12 及以上 · Apple Silicon 与 Intel · SwiftUI
+</p>
+<p align="center">
+  <a href="https://github.com/20suiWXJB/eul/releases/latest"><strong>下载最新版 DMG</strong></a> ·
+  <a href="https://github.com/20suiWXJB/eul/releases">版本记录</a> ·
+  <a href="README.md">English</a>
 </p>
 
-# eul
+![eul 深色下拉面板和 CPU、内存、网络、电池小组件的示例数据预览](docs/images/panel-zh-CN.webp)
 
-[English](README.md) | 简体中文
+<p align="center"><sub>下拉面板与四款小组件 · 使用示例数据渲染</sub></p>
 
-eul 是一款使用 SwiftUI 开发的 macOS 菜单栏系统监控工具。本项目基于 [gao-sun/eul](https://github.com/gao-sun/eul)，由 [20suiWXJB](https://github.com/20suiWXJB) 独立维护，保留原项目的 MIT 许可证和贡献者致谢。
+## 安装与更新
 
-![界面预览](https://user-images.githubusercontent.com/14722250/105626766-f718ab00-5e6c-11eb-9761-661ff85c8faf.jpg)
+1. 打开[最新发布页](https://github.com/20suiWXJB/eul/releases/latest)，在 **Assets** 中下载 `.dmg`。Apple Silicon 和 Intel 使用同一个安装包。
+2. 如果 eul 正在运行，先退出。打开 DMG，将 `eul.app` 拖入「应用程序」，升级时选择替换。
+3. 从「应用程序」启动 eul。点击菜单栏读数打开面板，再点右上角的齿轮进入「偏好设置」。
 
-## 功能特点
+**更新方式：** 在「偏好设置 → 关于」中点击「检查更新」。eul 可以在状态栏提示新版本，不会自动替换应用。更新时重复上述安装步骤即可。
 
-- 支持深色模式。
-- 提供 macOS 系统小组件。
-- 显示蓝牙设备电量。
-- 尽可能使用 SwiftUI 构建界面。
-- 改善 Apple Silicon 传感器读取与 GPU 识别，已在 Apple M4 Pro 上测试。
-- 打开 CPU、内存菜单时立即预填充进程列表。
-- 支持显示或隐藏状态栏读数的单位。
+> 当前版本采用临时签名（ad-hoc），未经 Apple 公证。本分支沿用原版的应用标识，不能与原版并装。原版的 Homebrew Cask 和 App Store 页面不分发本分支。
 
-## 系统要求
+<details>
+<summary>如何校验下载的 DMG？</summary>
 
-本分支要求 macOS 12.0 或更高版本。
+从同一发布页下载配套的 `.dmg.sha256` 文件，与 DMG 放在同一目录。在该目录打开终端，运行以下命令（以 1.6.8 为例，其他版本请替换文件名）：
 
-安装包包含 arm64 和 x86_64 两种架构。硬件功能已在 Apple M4 Pro 上测试，其他 Mac 尚未完成实机验证。Debug 和 Release 均支持小组件数据共享，使用时请保持 eul 主程序运行。
+```sh
+shasum -a 256 -c eul-1.6.8.dmg.sha256
+```
 
-## 安装
+看到 `eul-1.6.8.dmg: OK` 表示文件校验通过。
 
-1. 前往[本分支的最新发布页面](https://github.com/20suiWXJB/eul/releases/latest)，下载 DMG 安装包。
-2. 如果 eul 正在运行，先退出应用。
-3. 打开 DMG，将 `eul.app` 拖入 `Applications`（应用程序）文件夹。
-4. 从应用程序文件夹启动 eul。
+</details>
 
-更新后如果小组件一直没有数据，先确认菜单栏读数正常。在“活动监视器”中通过“打开的文件和端口”确认进程属于 `/Applications/eul.app/Contents/PlugIns/`，仅退出对应的 `CpuWidgetExtension`、`MemoryWidgetExtension`、`NetworkWidgetExtension` 或 `BatteryWidgetExtension`，让系统按需重新加载。无需重置全局缓存。
+## 把常看的数据留在菜单栏
 
-当前安装包使用 ad-hoc 签名，尚未经过 Apple 公证。应用沿用原版标识，安装时会替换已有的 eul，不能与原版同时安装。
+你可以只在菜单栏显示 CPU 占用和上下行网速，把内存、GPU 和电池留在下拉面板。想知道哪个应用在下载？先在「偏好设置 → 下拉面板」开启「展示网络活跃进程」，再展开面板中的「网络 → 活跃进程」。
 
-原版 eul 的 Homebrew Cask 和 App Store 页面不是本分支的分发渠道，请使用本仓库的 Release 安装包。
+| 想做什么 | 在「偏好设置」中操作 |
+| --- | --- |
+| 给菜单栏腾出空间 | **状态栏** → 选择显示的组件，调整文字排列或隐藏单位。 |
+| 查看占用最高的进程 | **下拉面板** → 添加 CPU、内存或网络模块，开启对应的活跃进程列表。 |
+| 调整面板大小和可读性 | **外观** → 选择紧凑、标准或宽松，调整模块对比度和动效。信息密度不影响状态栏布局。 |
+| 调整采样间隔 | **刷新频率** → 为 SMC 和网络分别选择 1、3 或 5 秒。 |
+| 登录后自动运行 | **通用** → 开启登录时启动，也可在这里切换语言和温度单位。 |
 
-## 更新
+面板还可显示磁盘空间、风扇转速、电池健康度和蓝牙设备电量。温度、风扇和电量读数取决于设备支持情况。硬件功能已在 Apple M4 Pro 上实测，其他机型尚未逐一验证。
 
-应用从 `20suiWXJB/eul` 检查新版本，并可在状态栏显示更新提示。发现新版本后，手动下载并安装新的 DMG。
+macOS 26 及以上使用原生液态玻璃，较早系统使用模糊背景。开启系统的「减少透明度」后，面板改用不透明背景。
 
-本分支已关闭自动替换应用的更新方式；原有的“自动更新”设置会迁移为“在状态栏展示”更新提示。
+<details>
+<summary>界面语言</summary>
 
-## 本地构建与维护
+简体中文、繁體中文、English、العربية、Čeština、Deutsch、Español、Français、Magyar、Italiano、日本語、한국어、Монгол、မြန်မာဘာသာ、Português、Русский、ไทย、Türkçe、Українська。
 
-开发环境、构建步骤和硬件验证范围见 [DEVELOPMENT.md](DEVELOPMENT.md)。运行不依赖实体硬件的回归检查，并构建通用 DMG：
+</details>
+
+## 小组件没有数据？
+
+在系统的小组件图库中搜索 **eul**，可添加 CPU、内存、网络和电池小组件。**请保持 eul 主程序运行**，它负责采集数据。小组件何时刷新由 macOS 决定，不跟随菜单栏的秒级采样间隔。
+
+| 小组件显示 | 含义 |
+| --- | --- |
+| 正在等待 eul 数据… | 尚未收到首次采样结果，先确认菜单栏对应读数正常。 |
+| eul 数据不可用 | 当前没有有效读数，先检查主程序中对应模块是否有数据。 |
+| 读数变淡，底部出现时间 | 距上次采样已满 60 秒，显示的是上次采样的值和时间。 |
+| eul 数据已过期 | 已有 5 分钟没有新样本，旧读数不再显示。 |
+
+如果升级后菜单栏正常、小组件却一直没有数据，先确认运行的是 `/Applications/eul.app`，而不是 DMG 或开发目录里的副本。
+
+<details>
+<summary>只重新加载受影响的小组件</summary>
+
+在「活动监视器」中找到对应的 `CpuWidgetExtension`、`MemoryWidgetExtension`、`NetworkWidgetExtension` 或 `BatteryWidgetExtension`。双击进程，在「打开的文件和端口」中确认可执行文件位于 `/Applications/eul.app/Contents/PlugIns/` 下。仅退出已确认的对应扩展，让 macOS 按需重新加载，无需重置系统缓存。
+
+</details>
+
+## 从源码构建
+
+完成 [Xcode 环境配置](DEVELOPMENT.md) 后，在仓库根目录运行回归检查并构建通用安装包：
 
 ```sh
 /usr/bin/python3 Tests/run-regressions.py
 bash Scripts/build-dmg.sh
 ```
 
-安装包和 SHA256 校验文件输出到 `dist/` 目录。
+DMG 和 SHA256 校验文件输出到 `dist/`。参阅[面板设计与验证](LIQUID_GLASS_GUIDE.md)和[变更日志](CHANGELOG.md)。
 
-在功能分支上开发，验证通过后合并到本仓库的 `master`。CI 会执行回归检查、构建 DMG，并上传构建产物。
+<details>
+<summary>分支与发布约定</summary>
 
-发布时使用带 `v` 前缀、与应用版本一致的 Git 标签，同时提供 DMG 和 SHA256 校验文件。主程序与各个 Widget 的版本号应保持一致。
+`origin` 指向本仓库，`upstream` 可指向 `gao-sun/eul`。在功能分支上开发，验证通过后合并到 `master`。CI 工作流包含回归检查、DMG 构建和产物上传。发布时，主程序与四个小组件的版本号和构建号须一致；使用与应用版本匹配的 `v` 前缀标签，附上 DMG 和 SHA256 文件。
 
-`origin` 指向自己的分支仓库；可保留指向 `gao-sun/eul` 的 `upstream`，按需查看并引入原项目的更新。
+</details>
 
-## 更新记录
+## 致谢与许可
 
-查看[本分支的发布记录](https://github.com/20suiWXJB/eul/releases)和 [CHANGELOG.md](CHANGELOG.md)。
-
-## 贡献者与许可证
-
-感谢原作者及所有贡献者，完整名单见[英文 README 的贡献者部分](README.md#contributors)。
-
-本项目沿用 [MIT 许可证](LICENSE)，保留原项目的版权声明和许可文本。
-
-## 语言支持
-
-```swift
-let languages = [
-  "简体中文", "English", "Arabic",
-  "Deutsch", "Русский", "Español",
-  "Português", "Монгол", "한국어",
-  "日本語", "Français", "Українська",
-  "Svenska", "Čeština", "Italiano",
-  "繁體中文", "မြန်မာဘာသာ", "Magyar",
-  "ไทย", "Türkçe"
-];
-```
+本分支基于 [gao-sun/eul](https://github.com/gao-sun/eul)，由 [20suiWXJB](https://github.com/20suiWXJB) 独立维护，沿用 [MIT 许可证](LICENSE)。感谢原作者及[所有贡献者](README.md#contributors)。
