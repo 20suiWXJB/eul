@@ -16,9 +16,6 @@ class StatusBarManager {
     @ObservedObject var componentsStore = SharedStore.components
     private var activeCancellable: AnyCancellable?
     private var displayCancellable: AnyCancellable?
-    private var showComponentsCancellable: AnyCancellable?
-    private var showIconCancellable: AnyCancellable?
-    private var fontDesignCancellable: AnyCancellable?
     private var appearanceModeCancellable: AnyCancellable?
     private let item = StatusBarItem()
 
@@ -38,18 +35,11 @@ class StatusBarManager {
         activeCancellable = SharedStore.components.$activeComponents.sink {
             self.render(components: $0)
         }
-        displayCancellable = preferenceStore.$textDisplay.sink { _ in
-            self.refresh()
-        }
-        showComponentsCancellable = SharedStore.components.$showComponents.sink { _ in
-            self.refresh()
-        }
-        showIconCancellable = preferenceStore.$showIcon.sink { _ in
-            self.refresh()
-        }
-        fontDesignCancellable = preferenceStore.$fontDesign.sink { _ in
-            self.refresh()
-        }
+        displayCancellable = Publishers.CombineLatest4(preferenceStore.$textDisplay, componentsStore.$showComponents,
+                                                       preferenceStore.$showIcon, preferenceStore.$fontDesign)
+            .removeDuplicates(by: ==)
+            .dropFirst()
+            .sink { _ in self.refresh() }
         // Disable in Catalina to avoid protential crash
         if #available(OSX 11, *) {
             appearanceModeCancellable = preferenceStore.$appearanceMode.sink { value in

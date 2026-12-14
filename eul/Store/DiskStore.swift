@@ -6,16 +6,11 @@
 //  Copyright © 2020 Gao Sun. All rights reserved.
 //
 
-import Combine
 import Foundation
 import SharedLibrary
-import SwiftUI
 
-class DiskStore: ObservableObject, Refreshable {
-    private var activeCancellable: AnyCancellable?
-
-    @ObservedObject var componentsStore = SharedStore.components
-    @ObservedObject var menuComponentsStore = SharedStore.menuComponents
+class DiskStore: ObservableObject {
+    private let queue = SamplingQueue("eul.volumes")
     var config: EulComponentConfig {
         SharedStore.componentConfig[EulComponent.Disk]
     }
@@ -65,20 +60,22 @@ class DiskStore: ObservableObject, Refreshable {
         return ByteUnit(ceiling, kilo: 1000).readable
     }
 
-    @objc func refresh() {
-        guard
-            componentsStore.activeComponents.contains(.Disk)
-            || menuComponentsStore.activeComponents.contains(.Disk)
-        else {
-            return
-        }
+    func stop() {
+        queue.stop()
+    }
 
+    func refresh() {
+        queue.run(Self.readVolumes) { [self] result in
+            if list != result { list = result }
+        }
+    }
+
+    private static func readVolumes() -> DiskList? {
         guard let volumes = (try? FileManager.default.contentsOfDirectory(atPath: DiskList.volumesPath)) else {
-            list = nil
-            return
+            return nil
         }
 
-        list = DiskList(disks: volumes.compactMap {
+        return DiskList(disks: volumes.compactMap {
             if $0.starts(with: ".") || $0.contains("com.apple") { return nil }
 
             let path = DiskList.pathForName($0)
@@ -101,17 +98,5 @@ class DiskStore: ObservableObject, Refreshable {
                 isEjectable: isEjectable
             )
         })
-    }
-
-    init() {
-        initObserver(for: .StoreShouldRefresh)
-        // refresh immediately to prevent "N/A"
-        activeCancellable = Publishers
-            .CombineLatest(componentsStore.$activeComponents, menuComponentsStore.$activeComponents)
-            .sink { _ in
-                DispatchQueue.main.async {
-                    self.refresh()
-                }
-            }
     }
 }

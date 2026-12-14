@@ -21,7 +21,7 @@ struct StatusMenuView: SizeChangeView {
                     .font(.system(size: 12, weight: .semibold))
                 Text("v\(preferenceStore.version ?? "?")")
                     .secondaryDisplayText()
-                if preferenceStore.isUpdateAvailable == true {
+                if preferenceStore.updateStatus == .available {
                     Text("ui.new_version".localized())
                         .secondaryDisplayText()
                 }

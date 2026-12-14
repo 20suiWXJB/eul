@@ -118,6 +118,10 @@ extension Preference {
                 }
                 .padding(.vertical, 8)
             }
+            .onAppear {
+                if component == .Disk { diskStore.refresh() }
+                if component == .Network { networkStore.loadPorts() }
+            }
         }
     }
 }

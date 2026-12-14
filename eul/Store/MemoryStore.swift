@@ -6,36 +6,35 @@
 //  Copyright © 2020 Gao Sun. All rights reserved.
 //
 
+import Combine
 import Foundation
 import SharedLibrary
-import SystemKit
-import WidgetKit
 
-class MemoryStore: ObservableObject, Refreshable {
-    @Published var free: Double = 0
-    @Published var active: Double = 0
-    @Published var inactive: Double = 0
-    @Published var wired: Double = 0
-    @Published var compressed: Double = 0
-    @Published var appMemory: Double = 0
-    @Published var cachedFiles: Double = 0
-    @Published var temp: Double?
-    @Published var usageHistory: [Double] = []
+class MemoryStore: ObservableObject {
+    let objectWillChange = ObservableObjectPublisher()
+    typealias Usage = (free: Double, active: Double, inactive: Double, wired: Double, compressed: Double, appMemory: Double, cachedFiles: Double)
+    private var usage: Usage = (0, 0, 0, 0, 0, 0, 0)
+    var wired: Double { usage.wired }
+    var compressed: Double { usage.compressed }
+    var appMemory: Double { usage.appMemory }
+    var cachedFiles: Double { usage.cachedFiles }
+    private(set) var temp: Double?
+    private(set) var usageHistory: [Double] = []
 
     var used: Double {
         appMemory + wired + compressed
     }
 
     var usedPercentage: Double {
-        used / total * 100
+        total > 0 ? used / total * 100 : 0
     }
 
     var usedPercentageString: String {
-        (used / total).percentageString
+        total > 0 ? (used / total).percentageString : "--"
     }
 
     var total: Double {
-        free + inactive + active + wired + compressed
+        usage.free + usage.inactive + usage.active + wired + compressed
     }
 
     var allFree: Double {
@@ -43,32 +42,38 @@ class MemoryStore: ObservableObject, Refreshable {
     }
 
     var allFreePercentage: Double {
-        allFree / total * 100
+        total > 0 ? allFree / total * 100 : 0
+    }
+
+    func amountString(_ value: Double) -> String {
+        total > 0 ? value.memoryString : "--"
     }
 
     var freeString: String {
-        (total - used).memoryString
+        amountString(allFree)
     }
 
     var usedString: String {
-        used.memoryString
+        amountString(used)
     }
 
-    @objc func refresh() {
-        (free, active, inactive, wired, compressed, appMemory, cachedFiles) = System.memoryUsage()
-        temp = SmcControl.shared.memoryProximityTemperature
-        usageHistory = (usageHistory + [usedPercentage]).suffix(LineChart.defaultMaxPointCount)
+    func update(_ next: Usage, temp: Double?, history: Bool) {
+        let total = next.free + next.inactive + next.active + next.wired + next.compressed
+        let used = next.appMemory + next.wired + next.compressed
+        guard total > 0, used >= 0, used <= total else { return }
+        let points = history ? Array((usageHistory + [used / total * 100]).suffix(LineChart.defaultMaxPointCount)) : []
+        if total != self.total || next.wired != wired || next.compressed != compressed || next.appMemory != appMemory ||
+            next.cachedFiles != cachedFiles || temp != self.temp || points != usageHistory
+        {
+            objectWillChange.send()
+            usage = next
+            self.temp = temp
+            usageHistory = points
+        }
         writeToContainer()
     }
 
-    func writeToContainer() {
-        Container.set(MemoryEntry(used: used, total: total, temp: temp))
-        if #available(OSX 11, *), Container.isSharedStorageAvailable {
-            WidgetCenter.shared.reloadTimelines(ofKind: MemoryEntry.kind)
-        }
-    }
-
-    init() {
-        initObserver(for: .StoreShouldRefresh)
+    private func writeToContainer() {
+        WidgetUpdates.shared.publish(MemoryEntry(used: used, total: total, temp: temp))
     }
 }

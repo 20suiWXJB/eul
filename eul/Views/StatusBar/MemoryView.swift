@@ -30,7 +30,7 @@ struct MemoryView: View {
             case .usage:
                 return u(memoryStore.usedString)
             case .total:
-                return u(memoryStore.total.memoryString)
+                return u(memoryStore.amountString(memoryStore.total))
             case .usagePercentage:
                 return u(memoryStore.usedPercentageString)
             case .temperature:

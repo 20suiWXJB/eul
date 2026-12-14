@@ -161,6 +161,7 @@
 "ui.general" = "Ерөнхий";
 "ui.version" = "хувилбар";
 "ui.checking_update" = "шинэчлэл шалгаж байна";
+"ui.update_failed" = "Шинэчлэл шалгаж чадсангүй";
 "ui.up_to_date" = "сүүлийн хувилбар";
 "ui.new_version" = "шинэ хувилбар гарсан байна";
 "ui.download" = "татах";

@@ -17,9 +17,18 @@ sources = [
     "SharedLibrary/Schema/SharedWidgetEntry.swift",
     "SharedLibrary/Schema/StandardProvider.swift",
     "SharedLibrary/Schema/MemoryEntry.swift",
+    "SharedLibrary/Schema/CpuEntry.swift",
+    "SharedLibrary/Schema/NetworkEntry.swift",
+    "eul/Utilities/SamplingPlan.swift",
+    "eul/Utilities/SamplingQueue.swift",
+    "eul/Utilities/WidgetUpdates.swift",
     "SharedLibrary/Schema/BatteryEntry.swift",
     "SharedLibrary/Extension/Double.swift",
     "SharedLibrary/Utilities/Container.swift",
+    "eul/Utilities/NetworkSampler.swift",
+    "eul/Utilities/NetworkActivity.swift",
+    "eul/Utilities/RefreshScheduler.swift",
+    "eul/Utilities/UpdateStatus.swift",
     "eul/Utilities/SMC.swift",
     "eul/Schema/TemperatureData.swift",
     "eul/Extension/String.swift",
@@ -29,15 +38,8 @@ sources = [
     "eul/Utilities/Print.swift",
     "eul/Utilities/GPU.swift",
 ]
-# GPU.getInfo depends on the app singleton. The parser/matcher and SMC code
-# remain unmodified; UI state is the only stand-in in this isolated executable.
-stub = """
-class SmcControl {
-    static let shared = SmcControl()
-    var tempUnit: TemperatureUnit = .celius
-    var gpuProximityTemperature: Double? = nil
-}
-"""
+# Only component identity is needed; the full enum builds SwiftUI views.
+stub = "enum EulComponent { case CPU, Memory, GPU, Fan, Network, Battery, Disk }"
 suite_name = "com.gaosun.eul.regressions." + uuid.uuid4().hex
 parts = [stub, f'let regressionSuiteName = "{suite_name}"']
 for name in sources:

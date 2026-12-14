@@ -12,7 +12,6 @@ import Foundation
 import Localize_Swift
 import SharedLibrary
 import SwiftyJSON
-import WidgetKit
 
 class PreferenceStore: ObservableObject {
     enum UpgradeMethod: String, CaseIterable {
@@ -27,6 +26,7 @@ class PreferenceStore: ObservableObject {
     private let userDefaultsKey = "preference"
     private let repo = "20suiWXJB/eul"
     private var cancellable: AnyCancellable?
+    private var unitCancellable: AnyCancellable?
     var repoURL: URL? {
         URL(string: "https://github.com/\(repo)")
     }
@@ -63,8 +63,8 @@ class PreferenceStore: ObservableObject {
     @Published var cpuMenuDisplay: Preference.CpuMenuDisplay = .usagePercentage
     @Published var checkStatusItemVisibility = true
     @Published var upgradeMethod = UpgradeMethod.showInStatusBar
-    @Published var isUpdateAvailable: Bool? = false
-    @Published var checkUpdateFailed = true
+    @Published private(set) var updateStatus = UpdateStatus.idle
+    private var updateRequest: AnyCancellable?
     @Published var appearanceMode = Preference.appearance.auto
     static let defaultLiquidGlassIntensity = 0.8
     static let liquidGlassIntensityRange = 0.2...1.0
@@ -95,43 +95,35 @@ class PreferenceStore: ObservableObject {
 
     init() {
         loadFromDefaults()
-        writeToContainer()
-
-        cancellable = objectWillChange.sink {
-            DispatchQueue.main.async {
-                self.saveToDefaults()
-                self.writeToContainer()
-            }
+        unitCancellable = $temperatureUnit.removeDuplicates().sink { unit in
+            Container.set(PreferenceEntry(temperatureUnit: unit))
+            WidgetUpdates.shared.temperatureUnitChanged()
         }
+        cancellable = objectWillChange.receive(on: DispatchQueue.main)
+            .compactMap { [weak self] in self?.json }
+            .removeDuplicates()
+            .sink { [weak self] _ in self?.saveToDefaults() }
+    }
+
+    func cancelUpdateCheck() {
+        guard updateStatus != .idle else { return }
+        updateRequest?.cancel()
+        updateRequest = nil
+        updateStatus = .idle
     }
 
     func checkUpdate() {
-        isUpdateAvailable = nil
-        checkUpdateFailed = false
-
-        let session = URLSession.shared
-        let url = URL(string: "https://api.github.com/repos/\(repo)/releases/latest")
-
-        if let url = url {
-            let task = session.dataTask(with: url) { data, _, error in
-                DispatchQueue.main.async {
-                    if
-                        error == nil,
-                        let version = self.version,
-                        let tagName = JSON(data as Any)["tag_name"].string,
-                        "v\(version)".compare(tagName, options: .numeric) == .orderedAscending
-                    {
-                        self.isUpdateAvailable = true
-                    } else {
-                        self.isUpdateAvailable = false
-                    }
-                }
-            }
-            task.resume()
-        } else {
-            isUpdateAvailable = false
-            checkUpdateFailed = true
+        guard updateStatus != .checking else { return }
+        guard let version = version, let url = URL(string: "https://api.github.com/repos/\(repo)/releases/latest") else {
+            updateStatus = .failed
+            return
         }
+        updateStatus = .checking
+        updateRequest = URLSession.shared.dataTaskPublisher(for: url)
+            .map { UpdateStatus.result(data: $0.data, response: $0.response, version: version) }
+            .replaceError(with: .failed)
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] in self?.updateStatus = $0 }
     }
 
     static func clampLiquidGlassIntensity(_ value: Double) -> Double {
@@ -213,13 +205,6 @@ class PreferenceStore: ObservableObject {
             UserDefaults.standard.set(data, forKey: userDefaultsKey)
         } catch {
             print("Unable to save preference")
-        }
-    }
-
-    func writeToContainer() {
-        Container.set(PreferenceEntry(temperatureUnit: temperatureUnit))
-        if #available(OSX 11, *), Container.isSharedStorageAvailable {
-            WidgetCenter.shared.reloadAllTimelines()
         }
     }
 }

@@ -303,6 +303,7 @@ public enum SMCKit {
 
     /// Connection to the SMC driver
     fileprivate static var connection: io_connect_t = 0
+    private static var numericTypes: [FourCharCode: DataType] = [:]
 
     /// Open connection to the SMC driver. This must be done first before any
     /// other calls
@@ -322,6 +323,7 @@ public enum SMCKit {
     /// Close connection to the SMC driver
     @discardableResult
     public static func close() -> Bool {
+        numericTypes.removeAll()
         let result = IOServiceClose(SMCKit.connection)
         return result == kIOReturnSuccess ? true : false
     }
@@ -436,9 +438,17 @@ public extension SMCKit {
     }
 
     static func number(_ code: FourCharCode) throws -> Double {
-        let info = try keyInformation(code)
-        let bytes = try readData(SMCKey(code: code, info: info))
-        return try decodeNumber(bytes, info: info)
+        // Key layout is stable for the lifetime of the connection. Re-probe after a failed read.
+        let info = try numericTypes[code] ?? keyInformation(code)
+        do {
+            let bytes = try readData(SMCKey(code: code, info: info))
+            let value = try decodeNumber(bytes, info: info)
+            if numericTypes[code] == nil { numericTypes[code] = info }
+            return value
+        } catch {
+            numericTypes[code] = nil
+            throw error
+        }
     }
 
     /// Get all valid SMC keys for this machine

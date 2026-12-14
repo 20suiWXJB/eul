@@ -30,7 +30,7 @@ struct StatusBarView: SizeChangeView {
             }
             if
                 preferenceStore.upgradeMethod == .showInStatusBar,
-                preferenceStore.isUpdateAvailable == true
+                preferenceStore.updateStatus == .available
             {
                 Image("Upgrade")
                     .resizable()

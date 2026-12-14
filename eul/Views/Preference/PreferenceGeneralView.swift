@@ -33,7 +33,7 @@ extension Preference {
                         .focusable(false)
                     }
                     HStack(spacing: 6) {
-                        if preference.isUpdateAvailable == nil {
+                        if preference.updateStatus == .checking {
                             ActivityIndicatorView {
                                 $0.style = .spinning
                                 $0.controlSize = .small
@@ -42,8 +42,11 @@ extension Preference {
                             Text("ui.checking_update".localized())
                                 .inlineSection()
                                 .foregroundColor(.info)
-                        } else if preference.checkUpdateFailed {
-                        } else if preference.isUpdateAvailable == true {
+                        } else if preference.updateStatus == .failed {
+                            Text("ui.update_failed".localized())
+                                .inlineSection()
+                                .foregroundColor(.info)
+                        } else if preference.updateStatus == .available {
                             preference.latestReleaseURL.map { url in
                                 Button(action: {
                                     NSWorkspace.shared.open(url)
@@ -55,7 +58,7 @@ extension Preference {
                             Text("ui.new_version".localized())
                                 .inlineSection()
                                 .foregroundColor(.info)
-                        } else {
+                        } else if preference.updateStatus == .current {
                             Text("ui.up_to_date".localized())
                                 .inlineSection()
                                 .foregroundColor(.info)

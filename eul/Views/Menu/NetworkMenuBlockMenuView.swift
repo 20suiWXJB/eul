@@ -27,14 +27,13 @@ struct NetworkMenuBlockMenuView: View {
             }
             if preferenceStore.showNetworkTopActivities {
                 SeparatorView()
-                // FIXME: multi thread with same pid
                 VStack(spacing: 8) {
-                    ForEach(networkTopStore.processes.prefix(3)) { process in
+                    ForEach(networkTopStore.processes) { process in
                         ProcessRowView(section: "network", process: process, nameWidth: 140) { AnyView(
                             HStack(spacing: 4) {
-                                Text(ByteUnit(process.value.outSpeedInByte).readable)
+                                Text(ByteUnit(process.value.upload).readable)
                                     .displayText()
-                                Text(ByteUnit(process.value.inSpeedInByte).readable)
+                                Text(ByteUnit(process.value.download).readable)
                                     .displayText()
                             }
                             .frame(width: 90, alignment: .trailing)

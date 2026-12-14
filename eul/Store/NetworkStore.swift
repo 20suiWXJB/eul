@@ -6,32 +6,22 @@
 //  Copyright © 2020 Gao Sun. All rights reserved.
 //
 
+import Combine
 import Foundation
 import SharedLibrary
-import WidgetKit
 
-class NetworkStore: ObservableObject, Refreshable {
-    private var networkUsageHasBeenSet = true
-    private var lastTimestamp: TimeInterval
+class NetworkStore: ObservableObject {
+    private var previous: NetworkSample?
+    private var active = false
+    private var reading = false
+    private var generation = 0
+    private var selection: AnyCancellable?
 
-    @Published var networkUsage = Info.NetworkUsage(inBytes: 0, outBytes: 0)
-    @Published var ports = [Info.NetworkPort]()
-    @Published var currentActivePort: Info.NetworkPort?
-
-    @Published var inSpeedInByte: Double = 0
-    @Published var outSpeedInByte: Double = 0
-
-    var config: EulComponentConfig {
-        SharedStore.componentConfig[EulComponent.Network]
-    }
-
-    var inSpeed: String {
-        ByteUnit(inSpeedInByte).readable + "/s"
-    }
-
-    var outSpeed: String {
-        ByteUnit(outSpeedInByte).readable + "/s"
-    }
+    let objectWillChange = ObservableObjectPublisher()
+    private(set) var ports = [NetworkPort]()
+    private var currentActivePort: NetworkPort?
+    private(set) var inSpeed = "--"
+    private(set) var outSpeed = "--"
 
     var autoPortDesscription: String {
         guard let currentActivePort = currentActivePort else {
@@ -41,46 +31,71 @@ class NetworkStore: ObservableObject, Refreshable {
         return "\("network.port.auto".localized()) (\(currentActivePort.device))"
     }
 
-    @objc func refresh() {
-        guard networkUsageHasBeenSet else {
-            return
-        }
-
-        networkUsageHasBeenSet = false
-
-        Info.getNetworkUsage(forDevice: config.networkPortSelection.nilIfEmpty) { [self] current, ports, currentActivePort in
-            let time = Date().timeIntervalSince1970
-
-            if networkUsage.inBytes > 0, current.inBytes >= networkUsage.inBytes {
-                inSpeedInByte = Double(current.inBytes - networkUsage.inBytes) / (time - lastTimestamp)
-            } else {
-                inSpeedInByte = 0
-            }
-
-            if networkUsage.outBytes > 0, current.outBytes >= networkUsage.outBytes {
-                outSpeedInByte = Double(current.outBytes - networkUsage.outBytes) / (time - lastTimestamp)
-            } else {
-                outSpeedInByte = 0
-            }
-
-            lastTimestamp = time
-            networkUsage = current
-            self.ports = ports
-            self.currentActivePort = currentActivePort
-            writeToContainer()
-            networkUsageHasBeenSet = true
+    private func reset() {
+        generation += 1
+        reading = false
+        previous = nil
+        if inSpeed != "--" || outSpeed != "--" {
+            objectWillChange.send()
+            inSpeed = "--"
+            outSpeed = "--"
         }
     }
 
-    func writeToContainer() {
-        Container.set(NetworkEntry(inSpeedInByte: inSpeedInByte, outSpeedInByte: outSpeedInByte))
-        if #available(OSX 11, *), Container.isSharedStorageAvailable {
-            WidgetCenter.shared.reloadTimelines(ofKind: NetworkEntry.kind)
+    func stop() {
+        active = false
+        reset()
+        NetworkSampler.shared.invalidate()
+    }
+
+    func loadPorts() {
+        guard !active else { return }
+        NetworkSampler.shared.read(selected: nil) { [self, generation] _, services, auto in
+            guard generation == self.generation, !active, services != ports || auto != currentActivePort else { return }
+            objectWillChange.send()
+            ports = services
+            currentActivePort = auto
+        }
+    }
+
+    func refresh() {
+        active = true
+        guard !reading else { return }
+        reading = true
+        let selected = SharedStore.componentConfig[.Network].networkPortSelection.nilIfEmpty
+        NetworkSampler.shared.read(selected: selected) { [self, generation] sample, services, active in
+            guard generation == self.generation else { return }
+            reading = false
+            let next = sample?.rate(since: previous)
+            previous = sample
+            let download = next.map { ByteUnit($0.download).readable + "/s" } ?? "--"
+            let upload = next.map { ByteUnit($0.upload).readable + "/s" } ?? "--"
+            if services != ports || active != currentActivePort || download != inSpeed || upload != outSpeed {
+                objectWillChange.send()
+                ports = services
+                currentActivePort = active
+                inSpeed = download
+                outSpeed = upload
+            }
+            if let next = next {
+                WidgetUpdates.shared.publish(NetworkEntry(inSpeedInByte: next.download, outSpeedInByte: next.upload))
+            } else {
+                WidgetUpdates.shared.publish(NetworkEntry(outdated: true))
+            }
         }
     }
 
     init() {
-        lastTimestamp = Date().timeIntervalSince1970
-        initObserver(for: .NetworkShouldRefresh)
+        selection = SharedStore.componentConfig.$configDict
+            .map { $0[.Network].networkPortSelection }
+            .removeDuplicates()
+            .dropFirst()
+            .sink { [weak self] _ in
+                guard self?.active == true else { return }
+                self?.reset()
+                DispatchQueue.main.async {
+                    if self?.active == true { self?.refresh() }
+                }
+            }
     }
 }

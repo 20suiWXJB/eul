@@ -164,6 +164,7 @@ battery.timeRemaining = "Time Rem.";
 "ui.general" = "일반";
 "ui.version" = "버전";
 "ui.checking_update" = "업데이트 확인 중";
+"ui.update_failed" = "업데이트 확인 실패";
 "ui.up_to_date" = "최신 상태입니다";
 "ui.new_version" = "새 버전 감지됨";
 "ui.download" = "다운로드";

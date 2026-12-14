@@ -161,6 +161,7 @@
 "ui.general" = "Obecné";
 "ui.version" = "verze";
 "ui.checking_update" = "vyhledávám aktualizaci";
+"ui.update_failed" = "Kontrola aktualizací selhala";
 "ui.up_to_date" = "aktuální";
 "ui.new_version" = "objevena nová verze";
 "ui.download" = "stáhnout";

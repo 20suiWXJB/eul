@@ -172,3 +172,10 @@ macOS 26/27 在 Apple Silicon 上把 `AppleSmartBattery` 的 `DesignCapacity` / 
 修复只改应用侧读取，不修改固定版本的 SystemKit：新增 `IOHelper.batteryCapacity()`，读取 `AppleSmartBattery` 与 `AppleSmartBatteryPack` 的 `BatteryData`（DesignCapacity / FullChargeCapacity / NominalChargeCapacity / AppleRawMaxCapacity / RemainingCapacity / AppleRawCurrentCapacity），并保留 Intel 顶层旧键回退；顶层 `CurrentCapacity` 仅在完全没有 `BatteryData`（旧 Intel 布局）时使用。健康度 = FullChargeCapacity / DesignCapacity，统一截断到 0…100%，数据缺失时为 NaN 并继续显示 `N/A`。
 
 本机（Mac16,8，macOS 27.0.1）实测：DesignCapacity 6249 mAh、FullChargeCapacity / AppleRawMaxCapacity 6217 mAh、RemainingCapacity / AppleRawCurrentCapacity 4913 mAh，健康度 99%（6217/6249 = 99.49%）；macOS 系统设置自身显示 100%，差异来自系统取整/平滑，属预期。验证：`/usr/bin/python3 Tests/run-regressions.py`（新增 BatteryData/Intel 回退/缺失/截断用例）、`--hardware` 的 `BATTERY` 行，以及 Debug 构建后读取 `com.gaosun.eul.widget-data` 中 `BatteryEntry` 的 capacity/maxCapacity/designCapacity。
+
+## 按需采集与菜单性能（2026-12-14）
+
+- `HardwareMonitor` 按状态栏、展开的菜单、图表和已配置的 Widget 合并采集需求。CPU、GPU 菜单曲线在收起时仍保留历史；硬件和网络沿用用户设置的 1/3/5 秒间隔。硬件、磁盘和电池分别串行读取，主线程用 16 毫秒窗口合并相邻结果，不改变采样间隔。
+- 有需求时，磁盘每 20 秒校准，展开菜单或挂载变化时补读；电池监听电源事件并每 30 秒校准，有效健康数据缓存 30 分钟，切换供电来源时重读。关闭菜单立即停止排行榜，保留视图 2 秒用于快速重开，之后卸载。
+- 取代上文的 10 秒策略：每种 Widget 常规写入和主动刷新请求至少间隔 15 秒，时间线也按 15 秒申请更新，数据有效期仍为 60 秒。电源状态变化、数据失效或恢复、温度单位变化和唤醒可触发提前更新。每 30 秒查询一次已配置的 Widget；查询失败时保留全部类型。实际展示频率由系统决定。
+- 回归：`/usr/bin/python3 Tests/run-regressions.py` 验证四种 Widget 跨进程读取、时间线、采集需求、合并回写和取消等；加 `--hardware` 在本机只读探测传感器、风扇、电池和 GPU。手工验收时应分别检查菜单收起、连续开关、间隔超过 2 秒后重开、偏好设置重开、切换刷新档位和无消费者停采。

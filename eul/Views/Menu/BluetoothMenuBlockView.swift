@@ -42,6 +42,7 @@ struct BluetoothRowView: View {
 
 struct BluetoothMenuBlockView: View {
     @EnvironmentObject var bluetoothStore: BluetoothStore
+    @EnvironmentObject var ui: UIStore
 
     var body: some View {
         VStack(spacing: 8) {
@@ -58,8 +59,7 @@ struct BluetoothMenuBlockView: View {
         }
         .padding(.top, 2)
         .liquidGlassBlockWithPreference()
-        .onAppear {
-            bluetoothStore.fetch()
-        }
+        .onAppear { if ui.menuOpened { bluetoothStore.fetch() } }
+        .onChange(of: ui.menuOpened) { if $0 { bluetoothStore.fetch() } }
     }
 }

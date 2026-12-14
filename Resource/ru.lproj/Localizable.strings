@@ -161,6 +161,7 @@
 "ui.general" = "Основное";
 "ui.version" = "версия";
 "ui.checking_update" = "проверка обновлений";
+"ui.update_failed" = "Не удалось проверить обновления";
 "ui.up_to_date" = "самая последняя версия";
 "ui.new_version" = "есть новая версия";
 "ui.download" = "скачивание";

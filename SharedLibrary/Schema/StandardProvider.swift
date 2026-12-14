@@ -42,6 +42,6 @@ public extension StandardProvider {
         if !entry.outdated, entry.expirationDate > currentDate {
             entries.append(WidgetEntry(date: entry.expirationDate, outdated: true))
         }
-        return Timeline(entries: entries, policy: .after(currentDate.addingTimeInterval(10)))
+        return Timeline(entries: entries, policy: .after(currentDate.addingTimeInterval(15)))
     }
 }

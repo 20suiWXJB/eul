@@ -52,65 +52,57 @@ func shell(_ args: String...) -> String? {
     return String(data: data, encoding: .utf8)
 }
 
-func shellAsync(_ args: String..., onFinish: @escaping (String?) -> Void) {
-    DispatchQueue.global().async {
-        guard let data = shellData(args) else {
-            onFinish(nil)
-            return
-        }
+// Serialize launch and cancellation so closing the menu during launch cannot orphan a process.
+final class RankingCommand {
+    private static let control = DispatchQueue(label: "eul.rankings.control", qos: .userInitiated)
+    private let task = Process()
 
-        onFinish(String(data: data, encoding: .utf8))
-    }
-}
-
-@discardableResult
-func shellPipe(_ args: String..., onData: ((String) -> Void)? = nil, didTerminate: (() -> Void)? = nil) -> Process {
-    let task = Process()
-    let pipe = Pipe()
-
-    Print("shell pipe with", args)
-
-    task.standardOutput = pipe
-    task.executableURL = URL(fileURLWithPath: "/bin/bash")
-    task.arguments = ["-c"] + args
-
-    var environment = ProcessInfo.processInfo.environment
-    environment["LC_ALL"] = "en_US.UTF-8"
-    task.environment = environment
-
-    var buffer = Data()
-    let outHandle = pipe.fileHandleForReading
-    outHandle.readabilityHandler = { _ in
-        let data = outHandle.availableData
-
-        Print("data received for", args)
-
-        if data.count > 0 {
-            buffer += data
-            if let str = String(data: buffer, encoding: String.Encoding.utf8), str.last?.isNewline == true {
-                buffer.removeAll()
-                onData?(str)
+    init(_ path: String, _ arguments: [String], streaming: Bool = false, onData: @escaping (String) -> Void) {
+        let pipe = Pipe()
+        task.standardOutput = pipe
+        task.standardError = FileHandle.nullDevice
+        task.executableURL = URL(fileURLWithPath: path)
+        task.arguments = arguments
+        task.environment = ProcessInfo.processInfo.environment.merging(["LC_ALL": "en_US.UTF-8"]) { _, new in new }
+        Self.control.async { [task] in
+            do {
+                try task.run()
+            } catch {
+                onData("")
+                return
             }
-            outHandle.waitForDataInBackgroundAndNotify()
-        } else {
-            buffer.removeAll()
+            DispatchQueue.global(qos: .userInitiated).async {
+                let handle = pipe.fileHandleForReading
+                if streaming {
+                    var buffer = Data()
+                    while true {
+                        let data = handle.availableData
+                        if data.isEmpty { break }
+                        buffer.append(data)
+                        if buffer.last == 10 {
+                            onData(String(decoding: buffer, as: UTF8.self))
+                            buffer.removeAll()
+                        }
+                    }
+                } else {
+                    let data = handle.readDataToEndOfFile()
+                    task.waitUntilExit()
+                    onData(task.terminationStatus == 0 ? String(decoding: data, as: UTF8.self) : "")
+                }
+            }
         }
     }
-    outHandle.waitForDataInBackgroundAndNotify()
 
-    task.terminationHandler = { _ in
-        try? outHandle.close()
-        didTerminate?()
-    }
-
-    DispatchQueue(label: "shellPipe-\(UUID().uuidString)", qos: .background, attributes: .concurrent).async {
-        Print("good to launch")
-        do {
-            try task.run()
-        } catch {
-            print("⚠️ shell pipe executed with error", error)
+    deinit {
+        Self.control.async { [task] in
+            if task.isRunning { task.terminate() }
         }
     }
 
-    return task
+    static func path(pid: Int) -> String? {
+        guard let id = Int32(exactly: pid), id > 0 else { return nil }
+        var buffer = [CChar](repeating: 0, count: Int(MAXPATHLEN) * 4)
+        guard proc_pidpath(id, &buffer, UInt32(buffer.count)) > 0 else { return nil }
+        return String(cString: buffer)
+    }
 }

@@ -161,6 +161,7 @@
 "ui.general" = "Allgemein";
 "ui.version" = "Version";
 "ui.checking_update" = "Auf Aktualisierung prüfen";
+"ui.update_failed" = "Suche nach Updates fehlgeschlagen";
 "ui.up_to_date" = "Version ist aktuell";
 "ui.new_version" = "Aktualisierung verfügbar";
 "ui.download" = "Herunterladen";

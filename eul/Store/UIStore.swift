@@ -12,6 +12,7 @@ import Foundation
 class UIStore: ObservableObject {
     @Published var hoveringID: String?
     @Published var menuWidth: CGFloat?
+    @Published var isAwake = false
     @Published var menuOpened = false
     @Published var activeSection: Preference.Section = .general
 }

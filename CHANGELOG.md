@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.6.6 — 2026-12-14
+
+- Sample hardware on demand in the background, keeping CPU and GPU chart history and the selected 1/3/5-second update interval. Refresh disk and battery data on relevant system events.
+- Reduce idle memory use by loading the menu and preferences on demand. Batch status bar updates and stop ranking processes when the menu closes.
+- Calculate network rates from 64-bit counters and elapsed time. Reset the baseline after a network change or wake instead of displaying a misleading rate.
+- Limit routine Widget writes and reload requests to once per kind every 15 seconds, retaining the 60-second expiry and immediate updates on power and availability changes.
+- Improve version checks and distinguish failed checks from an up-to-date installation.
+
+This release also includes the previously unpublished 1.6.5 changes below. Requires macOS 12.0 or later. The universal DMG uses ad-hoc signing and is not notarized.
+
 ## 1.6.5 — 2026-11-09
 
 - Rework the menu's liquid glass cards: use a translucent SwiftUI surface with a specular rim, sheen and shadow instead of nesting blur views inside `NSMenu`, where they rendered as flat cards.

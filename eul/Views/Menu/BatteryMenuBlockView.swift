@@ -16,6 +16,14 @@ struct BatteryMenuBlockView: View {
     }
 
     var body: some View {
+        if !batteryStore.charge.isFinite {
+            MiniSectionView(title: "battery", value: "--").liquidGlassBlockWithPreference()
+        } else {
+            details
+        }
+    }
+
+    private var details: some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack {
                 Text("battery".localized())

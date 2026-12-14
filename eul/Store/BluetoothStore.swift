@@ -47,6 +47,7 @@ class BluetoothStore: NSObject, ObservableObject {
     }
 
     func fetch() {
+        if cbCenteralManager == nil { cbCenteralManager = CBCentralManager(delegate: self, queue: nil) }
         readPlist()
 
         let connectedDevices: [BluetoothDevice] = IOBluetoothDevice.pairedDevices()?.compactMap {
@@ -65,7 +66,7 @@ class BluetoothStore: NSObject, ObservableObject {
             connectedDevices.map { "name=\($0.ioDevice.name ?? "N/A"), address=\($0.ioDevice.addressString ?? "N/A")" }
         )
 
-        let peripherals = cbCenteralManager?.retrievePeripherals(withIdentifiers: connectedDevices.compactMap { $0.uuid }) ?? []
+        let peripherals = cbCenteralManager?.state == .poweredOn ? cbCenteralManager?.retrievePeripherals(withIdentifiers: connectedDevices.compactMap { $0.uuid }) ?? [] : []
 
         devices = connectedDevices
             .map { device in
@@ -95,16 +96,12 @@ class BluetoothStore: NSObject, ObservableObject {
             }
         }
     }
-
-    override init() {
-        super.init()
-        cbCenteralManager = CBCentralManager(delegate: self, queue: nil)
-    }
 }
 
 extension BluetoothStore: CBCentralManagerDelegate {
     func centralManagerDidUpdateState(_ central: CBCentralManager) {
         Print("🔵🦷 state update", central.state.rawValue)
+        if central.state == .poweredOn, SharedStore.ui.menuOpened, SharedStore.menuComponents.activeComponents.contains(.Bluetooth) { fetch() }
     }
 
     func centralManager(_: CBCentralManager, didConnect peripheral: CBPeripheral) {

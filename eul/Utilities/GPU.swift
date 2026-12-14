@@ -8,8 +8,9 @@
 
 import Foundation
 import IOKit
+import SharedLibrary
 
-struct GPU: Identifiable {
+struct GPU: Identifiable, Equatable {
     var deviceId: String
     var model: String?
     var vendor: String?
@@ -21,7 +22,7 @@ struct GPU: Identifiable {
 }
 
 extension GPU {
-    struct Statistic {
+    struct Statistic: Equatable {
         var pciMatch: String?
         var usagePercentage: Int
         var temperature: Double?
@@ -90,21 +91,25 @@ extension GPU {
 
     // https://stackoverflow.com/questions/10110658/programmatically-get-gpu-percent-usage-in-os-x/22440235#22440235
     // https://github.com/exelban/stats/blob/master/Modules/GPU/reader.swift
-    static func getInfo() -> [Statistic]? {
-        guard let propertyList = IOHelper.getPropertyList(for: kIOAcceleratorClassName) else {
-            return nil
-        }
+    static func getInfo(unit: TemperatureUnit = .celius, fallback: Double? = nil) -> [Statistic]? {
+        #if arch(arm64)
+            // Registry ID is enough to match Apple GPUs. Avoid copying the entire driver registry every tick.
+            let properties = IOHelper.getPropertyList(for: kIOAcceleratorClassName, property: "PerformanceStatistics")
+        #else
+            let properties = IOHelper.getPropertyList(for: kIOAcceleratorClassName)
+        #endif
+        guard let propertyList = properties else { return nil }
 
         return propertyList.compactMap { properties in
             guard var value = statistic(from: properties) else { return nil }
             if let celsius = value.temperature {
-                switch SmcControl.shared.tempUnit {
+                switch unit {
                 case .celius: break
                 case .fahrenheit: value.temperature = (celsius * 1.8) + 32
                 case .kelvin: value.temperature = celsius + 273.15
                 }
             }
-            value.temperature = value.temperature ?? SmcControl.shared.gpuProximityTemperature
+            value.temperature = value.temperature ?? fallback
             return value
         }
     }

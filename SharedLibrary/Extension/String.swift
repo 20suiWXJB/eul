@@ -9,16 +9,6 @@
 import Foundation
 
 public extension String {
-    static func getValue(of column: String, in values: [String], of headers: [String]) -> String? {
-        guard
-            let index = headers.firstIndex(where: { $0.lowercased() == column }),
-            values.indices.contains(index)
-        else {
-            return nil
-        }
-        return values[index]
-    }
-
     func titleCase() -> String {
         replacingOccurrences(of: "([A-Z])",
                              with: " $1",
@@ -26,19 +16,6 @@ public extension String {
                              range: range(of: self))
             .trimmingCharacters(in: .whitespacesAndNewlines)
             .capitalized
-    }
-
-    var splittedByWhitespace: [String] {
-        guard let trimWhiteSpaceRegEx = try? NSRegularExpression(pattern: "/ +/g") else {
-            return []
-        }
-        let trimmed = trimWhiteSpaceRegEx.stringByReplacingMatches(
-            in: self,
-            options: [],
-            range: NSRange(location: 0, length: count),
-            withTemplate: " "
-        )
-        return trimmed.split(separator: " ").map { String($0) }
     }
 
     var numericOnly: String {
@@ -52,13 +29,5 @@ public extension String {
 
     var nilIfEmpty: String? {
         trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : self
-    }
-
-    func firstMatch(_ pattern: String) -> NSTextCheckingResult? {
-        let range = NSRange(location: 0, length: utf16.count)
-        guard let regex = try? NSRegularExpression(pattern: pattern) else {
-            return nil
-        }
-        return regex.firstMatch(in: self, options: [], range: range)
     }
 }

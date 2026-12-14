@@ -27,9 +27,9 @@ struct BatteryView: View {
         textStore.activeComponents.map {
             switch $0 {
             case .percentage:
-                return u(batteryStore.charge.percentageString)
+                return batteryStore.charge.isFinite ? u(batteryStore.charge.percentageString) : "--"
             case .mah:
-                return u("\(batteryStore.capacity) mAh")
+                return batteryStore.capacity.map { u("\($0) mAh") } ?? "--"
             case .timeRemaining:
                 return batteryStore.timeRemaining
             }
@@ -38,7 +38,7 @@ struct BatteryView: View {
 
     var body: some View {
         HStack(spacing: 6) {
-            if config.showIcon {
+            if config.showIcon, batteryStore.charge.isFinite {
                 BatteryIconView(
                     isCharging: batteryStore.io.isCharging,
                     charge: batteryStore.charge,

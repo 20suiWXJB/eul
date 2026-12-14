@@ -160,6 +160,7 @@
 "ui.general" = "အထွေထွေ";
 "ui.version" = "ဗားရှင်း";
 "ui.checking_update" = "Update စစ်နေပါသည်";
+"ui.update_failed" = "Update စစ်ဆေးခြင်း မအောင်မြင်ပါ";
 "ui.up_to_date" = "နောက်ဆုံးထွက်";
 "ui.new_version" = "ဗားရှင်းအသစ်ထွက်နေပါပြီ";
 "ui.download" = "Download";

@@ -161,6 +161,7 @@
 "ui.general" = "عام";
 "ui.version" = "الإصدار";
 "ui.checking_update" = "التحقق من التحديث";
+"ui.update_failed" = "تعذّر التحقق من التحديثات";
 "ui.up_to_date" = "حديث";
 "ui.new_version" = "تم الكشف عن إصدار جديد";
 "ui.download" = "تحميل";

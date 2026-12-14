@@ -161,6 +161,7 @@
 "ui.general" = "一般";
 "ui.version" = "バージョン";
 "ui.checking_update" = "アップデートを確認中";
+"ui.update_failed" = "アップデートの確認に失敗しました";
 "ui.up_to_date" = "最新のバージョンです";
 "ui.new_version" = "新しいアップデートがあります";
 "ui.download" = "ダウンロード";

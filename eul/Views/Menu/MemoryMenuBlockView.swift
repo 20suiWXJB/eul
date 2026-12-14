@@ -27,22 +27,22 @@ struct MemoryMenuBlockView: View {
                 Spacer()
                 Text("memory.usage".localized())
                     .miniSection()
-                Text(memoryStore.used.memoryString)
+                Text(memoryStore.usedString)
                     .displayText()
                 Text("memory.free".localized())
                     .miniSection()
-                Text(memoryStore.allFree.memoryString)
+                Text(memoryStore.freeString)
                     .displayText()
             }
             SeparatorView()
             HStack {
-                MiniSectionView(title: "memory.cached_files", value: memoryStore.cachedFiles.memoryString)
+                MiniSectionView(title: "memory.cached_files", value: memoryStore.amountString(memoryStore.cachedFiles))
                 Spacer()
-                MiniSectionView(title: "memory.app", value: memoryStore.appMemory.memoryString)
+                MiniSectionView(title: "memory.app", value: memoryStore.amountString(memoryStore.appMemory))
                 Spacer()
-                MiniSectionView(title: "memory.wired", value: memoryStore.wired.memoryString)
+                MiniSectionView(title: "memory.wired", value: memoryStore.amountString(memoryStore.wired))
                 Spacer()
-                MiniSectionView(title: "memory.compressed", value: memoryStore.compressed.memoryString)
+                MiniSectionView(title: "memory.compressed", value: memoryStore.amountString(memoryStore.compressed))
                 memoryStore.temp.map { temp in
                     Group {
                         Spacer()

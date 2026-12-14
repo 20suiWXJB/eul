@@ -136,6 +136,7 @@
 "ui.general" = "generel";
 "ui.version" = "version";
 "ui.checking_update" = "kontrollerer for opdateringer";
+"ui.update_failed" = "Søgning efter opdateringer mislykkedes";
 "ui.up_to_date" = "opdateret";
 "ui.new_version" = "opdatering tilgængelig";
 "ui.download" = "hent";

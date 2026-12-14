@@ -144,6 +144,7 @@ Copyright © 2020 Gao Sun. All rights reserved.
 "ui.general" = "generell";
 "ui.version" = "version";
 "ui.checking_update" = "Letar efter uppdateringar";
+"ui.update_failed" = "Kunde inte söka efter uppdateringar";
 "ui.up_to_date" = "Uppdaterad";
 "ui.new_version" = "Uppdatering tillgänlig";
 "ui.download" = "Hämtar";

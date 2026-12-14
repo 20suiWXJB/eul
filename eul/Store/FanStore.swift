@@ -8,14 +8,10 @@
 
 import Foundation
 
-class FanStore: ObservableObject, Refreshable {
-    @Published var fans: [FanData] = []
+class FanStore: ObservableObject {
+    @Published private(set) var fans: [FanData] = []
 
-    @objc func refresh() {
-        fans = SmcControl.shared.fans
-    }
-
-    init() {
-        initObserver(for: .StoreShouldRefresh)
+    func update(_ values: [FanData]) {
+        if fans != values { fans = values }
     }
 }

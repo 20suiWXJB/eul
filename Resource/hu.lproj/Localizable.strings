@@ -160,6 +160,7 @@
 "ui.general" = "Általános";
 "ui.version" = "verzió";
 "ui.checking_update" = "frissítés(ek) keresése";
+"ui.update_failed" = "A frissítések keresése sikertelen";
 "ui.up_to_date" = "naprakész";
 "ui.new_version" = "új verzió található";
 "ui.download" = "letöltés";

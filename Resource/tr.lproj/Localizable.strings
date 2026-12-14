@@ -161,6 +161,7 @@
 "ui.general" = "Genel";
 "ui.version" = "sürüm";
 "ui.checking_update" = "güncellemeler denetleniyor";
+"ui.update_failed" = "Güncelleme denetimi başarısız";
 "ui.up_to_date" = "güncel";
 "ui.new_version" = "yeni sürüm kullanılabilir";
 "ui.download" = "indir";

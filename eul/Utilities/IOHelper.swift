@@ -24,7 +24,7 @@ enum IOHelper {
         return serviceDict?.takeUnretainedValue()
     }
 
-    static func getPropertyList(for service: String) -> [NSDictionary]? {
+    static func getPropertyList(for service: String, property: String? = nil) -> [NSDictionary]? {
         var iterator = io_iterator_t()
 
         defer {
@@ -43,7 +43,11 @@ enum IOHelper {
         var entry = IOIteratorNext(iterator)
 
         while entry != 0 {
-            if let properties = getProperties(entry: entry) {
+            let single = property.flatMap { key -> NSDictionary? in
+                guard let value = IORegistryEntryCreateCFProperty(entry, key as CFString, kCFAllocatorDefault, 0)?.takeRetainedValue() else { return nil }
+                return [key: value]
+            }
+            if let properties = single ?? getProperties(entry: entry) {
                 let identified = properties.mutableCopy() as! NSMutableDictionary
                 var registryID: UInt64 = 0
                 if IORegistryEntryGetRegistryEntryID(entry, &registryID) == kIOReturnSuccess {
@@ -56,6 +60,15 @@ enum IOHelper {
         }
 
         return propertyList
+    }
+
+    static func currentBatteryCapacity() -> Int? {
+        let service = IOServiceGetMatchingService(kIOMainPortDefault, IOServiceMatching("AppleSmartBattery"))
+        guard service != 0 else { return nil }
+        defer { IOObjectRelease(service) }
+        let raw = IORegistryEntryCreateCFProperty(service, "AppleRawCurrentCapacity" as CFString, kCFAllocatorDefault, 0)?.takeRetainedValue()
+        if let value = raw as? Int, value >= 0 { return value }
+        return batteryCapacity().currentCapacity
     }
 
     /// Read the battery capacities used to compute the battery health.

@@ -16,40 +16,33 @@ import SystemKit
 
 class TopStore: ObservableObject {
     private var memorySizeMB = System.physicalMemory() * 1000
-    private var ramTask: Process?
-    private var cpuTask: Process?
+    private var ramTask: RankingCommand?
+    private var cpuTask: RankingCommand?
+    private var ramSnapshot: RankingCommand?
+    private var cpuSnapshot: RankingCommand?
     private var cpuActiveCancellable: AnyCancellable?
     private var ramActiveCancellable: AnyCancellable?
     private var cpuFirstLoaded = false
     private var cpuSession = 0
     private var ramSession = 0
 
-    @ObservedObject var preferenceStore = SharedStore.preference
     @Published var cpuDataAvailable = false
     @Published var ramDataAvailable = false
     @Published var cpuTopProcesses: [ProcessCpuUsage] = []
     @Published var ramTopProcesses: [RamUsage] = []
 
-    func updateRAM(shouldStart: Bool) {
-        guard shouldStart else {
-            ramTask?.terminate()
-            ramTask = nil
-            return
-        }
-
-        if ramTask != nil {
-            Print("ram task already started")
-            return
-        }
-
-        let refreshRate = preferenceStore.smcRefreshRate
+    private func updateRAM(_ interval: Int?) {
+        ramTask = nil
+        ramSnapshot = nil
         ramSession += 1
+        guard let interval = interval else { return }
+        let session = ramSession
         ramDataAvailable = false
         ramTopProcesses = []
 
         // MARK: Parsing command for RAM top processes
 
-        parseTerminalCommand(taskType: .ram, commandString: "top -l 0 -n 6 -stats pid,command,rsize -s \(refreshRate) -orsize") { separatorIndex, rows, titleRow in
+        ramTask = parseTerminalCommand(["-l", "0", "-n", "6", "-stats", "pid,command,rsize", "-s", String(interval), "-orsize"]) { separatorIndex, rows, titleRow in
             if titleRow.contains("pid"), titleRow.contains("mem"), titleRow.contains("command") {
                 let runningApps = NSWorkspace.shared.runningApplications
                 let result: [RamUsage] = ((separatorIndex + 2)..<rows.count).compactMap { index in
@@ -62,14 +55,15 @@ class TopStore: ObservableObject {
 
                     return RamUsage(
                         pid: pid,
-                        command: Info.getProcessCommand(pid: pid)!,
+                        command: RankingCommand.path(pid: pid) ?? row[1],
                         value: usage,
                         usageAmount: ram,
                         runningApp: runningApps.first(where: { $0.processIdentifier == pid })
                     )
                 }
                 DispatchQueue.main.async { [self] in
-                    ramTopProcesses = result.count <= 5 ? result.dropLast(0) : result.dropLast(1)
+                    guard session == ramSession else { return }
+                    ramTopProcesses = Array(result.prefix(5))
                     ramDataAvailable = true
                 }
             }
@@ -78,27 +72,19 @@ class TopStore: ObservableObject {
         prefetchRAMUsage(session: ramSession)
     }
 
-    func updateCPU(shouldStart: Bool) {
-        guard shouldStart else {
-            cpuTask?.terminate()
-            cpuTask = nil
-            return
-        }
-
-        if cpuTask != nil {
-            Print("cpu task already started")
-            return
-        }
-
-        let refreshRate = preferenceStore.smcRefreshRate
+    private func updateCPU(_ interval: Int?) {
+        cpuTask = nil
+        cpuSnapshot = nil
         cpuSession += 1
+        guard let interval = interval else { return }
+        let session = cpuSession
         cpuFirstLoaded = false
         cpuDataAvailable = false
         cpuTopProcesses = []
 
         // MARK: Parsing command for CPU top processes
 
-        parseTerminalCommand(taskType: .cpu, commandString: "top -l 0 -u -n 5 -stats pid,cpu,command -s \(refreshRate)") { separatorIndex, rows, titleRow in
+        cpuTask = parseTerminalCommand(["-l", "0", "-u", "-n", "5", "-stats", "pid,cpu,command", "-s", String(interval)]) { separatorIndex, rows, titleRow in
             if titleRow.contains("pid"), titleRow.contains("cpu"), titleRow.contains("command") {
                 let runningApps = NSWorkspace.shared.runningApplications
                 let result: [ProcessCpuUsage] = ((separatorIndex + 2)..<rows.count).compactMap { index in
@@ -108,7 +94,7 @@ class TopStore: ObservableObject {
                     }
                     return ProcessCpuUsage(
                         pid: pid,
-                        command: Info.getProcessCommand(pid: pid) ?? row[2],
+                        command: RankingCommand.path(pid: pid) ?? row[2],
                         value: cpu,
                         runningApp: runningApps.first(where: { $0.processIdentifier == pid })
                     )
@@ -116,6 +102,7 @@ class TopStore: ObservableObject {
 
                 Print("CPU top is updating")
                 DispatchQueue.main.async { [self] in
+                    guard session == cpuSession else { return }
                     // The first sample of `top -l 0` has invalid %CPU, so keep
                     // the prefetched snapshot until a real sample is available.
                     guard cpuFirstLoaded else {
@@ -132,66 +119,29 @@ class TopStore: ObservableObject {
     }
 
     init() {
-        cpuActiveCancellable = Publishers
-            .CombineLatest3(
-                preferenceStore.$showCPUTopActivities,
-                SharedStore.menuComponents.$activeComponents,
-                SharedStore.ui.$menuOpened
-            )
-            .map {
-                $0 && $1.contains(.CPU) && $2
-            }
-            .sink { [self] in
-                updateCPU(shouldStart: $0)
-            }
-
-        ramActiveCancellable = Publishers
-            .CombineLatest3(
-                preferenceStore.$showRAMTopActivities,
-                SharedStore.menuComponents.$activeComponents,
-                SharedStore.ui.$menuOpened
-            )
-            .map {
-                $0 && $1.contains(.Memory) && $2
-            }
-            .sink { [self] in
-                updateRAM(shouldStart: $0)
-            }
+        let preference = SharedStore.preference
+        cpuActiveCancellable = SharedStore.rankingInterval(.CPU, enabled: preference.$showCPUTopActivities, rate: preference.$smcRefreshRate)
+            .sink { [weak self] in self?.updateCPU($0) }
+        ramActiveCancellable = SharedStore.rankingInterval(.Memory, enabled: preference.$showRAMTopActivities, rate: preference.$smcRefreshRate)
+            .sink { [weak self] in self?.updateRAM($0) }
     }
 }
 
 // MARK: Private Methods
 
 extension TopStore {
-    private func parseTerminalCommand(taskType: TaskType, commandString: String, completion: @escaping (Int, [String], String) -> Void) {
-        let task = shellPipe(commandString) { string in
+    private func parseTerminalCommand(_ arguments: [String], completion: @escaping (Int, [String], String) -> Void) -> RankingCommand {
+        RankingCommand("/usr/bin/top", arguments, streaming: true) { string in
             let rows = string.split(separator: "\n", omittingEmptySubsequences: false).map { String($0) }
-
-            guard let separatorIndex = rows.firstIndex(of: "") else {
-                return
-            }
-
-            if rows.indices.contains(separatorIndex + 1) {
-                let titleRow = rows[separatorIndex + 1].lowercased()
-                completion(separatorIndex, rows, titleRow)
-            }
-        }
-        switch taskType {
-        case .cpu:
-            cpuTask = task
-        case .ram:
-            ramTask = task
+            guard let separatorIndex = rows.firstIndex(of: ""), rows.indices.contains(separatorIndex + 1) else { return }
+            completion(separatorIndex, rows, rows[separatorIndex + 1].lowercased())
         }
     }
 
     /// Fills the CPU top list right away with a `ps` snapshot, since the first
     /// sample of `top -l 0` has invalid %CPU and arrives one refresh tick late.
     private func prefetchCPUUsage(session: Int) {
-        DispatchQueue.global(qos: .userInitiated).async { [self] in
-            guard let output = shell("ps -Ao pid=,pcpu=,comm= -r") else {
-                return
-            }
-
+        cpuSnapshot = RankingCommand("/bin/ps", ["-Ao", "pid=,pcpu=,comm=", "-r"]) { [self] output in
             let runningApps = NSWorkspace.shared.runningApplications
             let result = output
                 .split(separator: "\n")
@@ -223,11 +173,7 @@ extension TopStore {
     /// Fills the RAM top list right away with a `ps` snapshot to avoid showing
     /// the loading spinner while `top -l 0` completes its first cycle.
     private func prefetchRAMUsage(session: Int) {
-        DispatchQueue.global(qos: .userInitiated).async { [self] in
-            guard let output = shell("ps -Ao pid=,rss=,comm= -m") else {
-                return
-            }
-
+        ramSnapshot = RankingCommand("/bin/ps", ["-Ao", "pid=,rss=,comm=", "-m"]) { [self] output in
             let runningApps = NSWorkspace.shared.runningApplications
             let result = output
                 .split(separator: "\n")
@@ -260,14 +206,5 @@ extension TopStore {
                 ramDataAvailable = true
             }
         }
-    }
-}
-
-// MARK: Types
-
-extension TopStore {
-    enum TaskType {
-        case cpu
-        case ram
     }
 }

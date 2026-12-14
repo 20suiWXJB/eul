@@ -8,17 +8,12 @@
 
 import Combine
 import Foundation
-import SwiftUI
 
-class GpuStore: ObservableObject, Refreshable {
-    private var activeCancellable: AnyCancellable?
-
-    @ObservedObject var componentsStore = SharedStore.components
-    @ObservedObject var menuComponentsStore = SharedStore.menuComponents
-
-    @Published var gpus = [GPU]()
-    @Published var gpuStatistics = [GPU.Statistic]()
-    @Published var usageHistory: [Double] = []
+class GpuStore: ObservableObject {
+    let objectWillChange = ObservableObjectPublisher()
+    private(set) var gpus = [GPU]()
+    private(set) var gpuStatistics = [GPU.Statistic]()
+    private(set) var usageHistory: [Double] = []
 
     var usageAverage: Double? {
         let stats = gpus.compactMap { getStatustic(for: $0) }
@@ -49,33 +44,19 @@ class GpuStore: ObservableObject, Refreshable {
         }
     }
 
-    init() {
-        gpus = GPU.getGPUs() ?? []
-        initObserver(for: .StoreShouldRefresh)
-        // refresh immediately to prevent "N/A"
-        activeCancellable = Publishers
-            .CombineLatest(componentsStore.$activeComponents, menuComponentsStore.$activeComponents)
-            .sink { _ in
-                DispatchQueue.main.async {
-                    self.refresh()
-                }
+    func update(_ devices: [GPU], stats: [GPU.Statistic], history: Bool) {
+        var points = history ? usageHistory : []
+        if history {
+            let usages = devices.compactMap { gpu in stats.first { $0.matches(gpu) }?.usagePercentage }
+            if !usages.isEmpty {
+                let average = Double(usages.reduce(0, +)) / Double(usages.count)
+                points = Array((points + [average]).suffix(LineChart.defaultMaxPointCount))
             }
-    }
-
-    @objc func refresh() {
-        guard
-            componentsStore.activeComponents.contains(.GPU)
-            || menuComponentsStore.activeComponents.contains(.GPU)
-        else {
-            usageHistory = []
-            return
         }
-
-        gpuStatistics = GPU.getInfo() ?? []
-        if let usage = usageAverage {
-            usageHistory = (usageHistory + [usage]).suffix(LineChart.defaultMaxPointCount)
-        } else {
-            usageHistory = []
-        }
+        guard devices != gpus || stats != gpuStatistics || points != usageHistory else { return }
+        objectWillChange.send()
+        gpus = devices
+        gpuStatistics = stats
+        usageHistory = points
     }
 }

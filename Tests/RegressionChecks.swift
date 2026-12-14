@@ -95,7 +95,7 @@ func checkWidgetSharing() throws {
     precondition(Container.get(MemoryEntry.self) == nil)
     let missing = provider.makeTimeline(at: now)
     precondition(missing.entries.count == 1 && missing.entries[0].outdated)
-    precondition(missing.policy == .after(now.addingTimeInterval(10)))
+    precondition(missing.policy == .after(now.addingTimeInterval(15)))
 
     defaults.set(Data("invalid plist".utf8), forKey: MemoryEntry.containerKey)
     precondition(Container.get(MemoryEntry.self) == nil)
@@ -110,13 +110,16 @@ func checkWidgetSharing() throws {
     let timeline = provider.makeTimeline(at: now)
     precondition(timeline.entries.count == 2 && !timeline.entries[0].outdated)
     precondition(timeline.entries[1].outdated && timeline.entries[1].date == entry.expirationDate)
-    precondition(timeline.policy == .after(now.addingTimeInterval(10)))
+    precondition(timeline.policy == .after(now.addingTimeInterval(15)))
     precondition(provider.makeTimeline(at: entry.expirationDate).entries.count == 1)
     precondition(MemoryEntry(date: now.addingTimeInterval(-59), used: 10, total: 18).isValid)
     precondition(!MemoryEntry(date: now.addingTimeInterval(-60), used: 10, total: 18).isValid)
     precondition(!MemoryEntry(date: now.addingTimeInterval(-61), used: 10, total: 18).isValid)
     precondition(!MemoryEntry(date: now, outdated: true).isValid)
 
+    Container.set(CpuEntry(temp: 48, usageSystem: 12, usageUser: 24))
+    Container.set(BatteryEntry(acPowered: true, charge: 0.75, capacity: 4500, maxCapacity: 6000))
+    Container.set(NetworkEntry(inSpeedInByte: 4096, outSpeedInByte: 512))
     defaults.synchronize()
     let reader = Process()
     reader.executableURL = URL(fileURLWithPath: CommandLine.arguments[0])
@@ -219,6 +222,8 @@ func probeHardware() throws {
         do {
             let info = try SMCKit.keyInformation(sensor.code)
             let value = try SMCKit.temperature(sensor.code, unit: .celius)
+            let cached = try SMCKit.temperature(sensor.code, unit: .celius)
+            precondition(value.isFinite && cached.isFinite)
             print("SENSOR", sensor.group, sensor.code.toString(), info.type.toString(), value)
         } catch { print("SENSOR unavailable", sensor.code.toString(), error) }
     }
@@ -281,9 +286,184 @@ func probeGPULoad() throws {
 if CommandLine.arguments.contains("--read-widget") {
     let entry = Container.get(MemoryEntry.self)!
     precondition(entry.used == 10 && entry.total == 18 && entry.temp == 50 && entry.isValid)
-    print("PASS: separate process read Widget data")
+    let cpu = Container.get(CpuEntry.self)!
+    let battery = Container.get(BatteryEntry.self)!
+    let network = Container.get(NetworkEntry.self)!
+    precondition(cpu.isValid && cpu.temp == 48 && cpu.usageUser == 24 && cpu.usageSystem == 12)
+    precondition(battery.isValid && battery.acPowered && battery.charge == 0.75 && battery.capacity == 4500)
+    precondition(network.isValid && network.inSpeedInByte == 4096 && network.outSpeedInByte == 512)
+    print("PASS: separate process read all four Widget kinds")
     exit(0)
 }
 
+func checkSchedulingAndUpdates() {
+    let interval = CurrentValueSubject<Int?, Never>(1)
+    var ticks = 0
+    var stops = 0
+    let task = RefreshScheduler.schedule(interval, onStop: { stops += 1 }) { ticks += 1 }
+    interval.send(1)
+    precondition(ticks == 1)
+    for _ in 0..<10 {
+        interval.send(nil)
+        interval.send(nil)
+        interval.send(2)
+        interval.send(1)
+    }
+    precondition(ticks == 21 && stops == 10)
+    RunLoop.main.run(until: Date().addingTimeInterval(1.3))
+    precondition(ticks == 22)
+    interval.send(nil)
+    RunLoop.main.run(until: Date().addingTimeInterval(1.1))
+    precondition(ticks == 22 && stops == 11)
+    task.cancel()
+
+    func status(_ tag: String, code: Int = 200) -> UpdateStatus {
+        let response = HTTPURLResponse(url: URL(string: "https://example.invalid")!, statusCode: code, httpVersion: nil, headerFields: nil)!
+        return UpdateStatus.result(data: Data(#"{"tag_name":"\#(tag)"}"#.utf8), response: response, version: "1.6.5")
+    }
+    precondition(status("v1.6.10") == .available && status("1.6.5") == .current && status("v1.6.4") == .current)
+    precondition(status("v2.0", code: 403) == .failed && status("invalid") == .failed && status("\"") == .failed)
+    print("PASS: single refresh timer, 10 sleep/wake and rate changes, stopped timers, version and failure states")
+}
+
+func checkNetwork() {
+    var values: [String: [String: Any]] = [
+        NetworkInterfaces.orderKey: ["ServiceOrder": ["hidden", "usb", "wifi", "duplicate"]],
+        "Setup:/Network/Service/hidden/Interface": ["DeviceName": "en5", "HiddenConfiguration": true],
+        "Setup:/Network/Service/usb/Interface": ["DeviceName": "en6"],
+        "Setup:/Network/Service/wifi/Interface": ["DeviceName": "en0"],
+        "Setup:/Network/Service/duplicate/Interface": ["DeviceName": "en0"],
+        "State:/Network/Interface/en6/Link": ["Active": true],
+        "State:/Network/Interface/en0/IPv4": [:],
+    ]
+    let interfaces = NetworkInterfaces(values)
+    precondition(interfaces.ports.map(\.device) == ["en6", "en0"])
+    precondition(interfaces.selectedDevice(nil) == "en6" && interfaces.selectedDevice("en0") == "en0")
+    values["State:/Network/Interface/en6/Link"] = ["Active": false]
+    let disconnected = NetworkInterfaces(values)
+    precondition(disconnected.selectedDevice(nil) == "en0" && disconnected.selectedDevice("en6") == nil)
+    precondition(NetworkInterfaces([:]).selectedDevice(nil) == nil)
+
+    let base = NetworkSample(source: "en6", inBytes: UInt64(UInt32.max), outBytes: 0, time: 10)
+    let next = NetworkSample(source: "en6", inBytes: base.inBytes + 3000, outBytes: 600, time: 13)
+    precondition(next.rate(since: base) == NetworkRate(download: 1000, upload: 200))
+    precondition(next.rate(since: nil) == nil && next.rate(since: next) == nil)
+    precondition(NetworkSample(source: "en0", inBytes: 9_999_999_999, outBytes: 600, time: 16).rate(since: next) == nil)
+    precondition(NetworkSample(source: "en6", inBytes: 0, outBytes: 0, time: 16).rate(since: next) == nil)
+    precondition(NetworkSample(source: "en6", inBytes: next.inBytes, outBytes: 600, time: 16).rate(since: next) == NetworkRate(download: 0, upload: 0))
+    print("PASS: interface order, manual disconnect, switch/reset, monotonic time, 64-bit counters and zero traffic")
+}
+
+func checkNetworkActivity() {
+    let header = ",bytes_out,bytes_in,\n"
+    let first = NetworkActivity.parse(header + "app.one.1,0,0,\napp.2,0,0,\napp.3,0,0,\napp.4,0,0,\nold.5,0,0,", at: 10)
+    let next = NetworkActivity.parse(header + "app.one.1,200,300,\napp.2,1000,0,\napp.3,200,0,\napp.4,0,400,\nnew.5,5000,0,\nbad.6,,0,", at: 12)
+    let top = NetworkActivity.top(next, since: first)
+    precondition(top.map(\.pid) == [2, 1, 4] && top[1].name == "app.one")
+    precondition(top[1].rate == NetworkRate(download: 150, upload: 100))
+    precondition(NetworkActivity.top(first, since: [:]).isEmpty && next[6] == nil)
+    precondition(NetworkActivity.parse("", at: 10).isEmpty && NetworkActivity.parse("bad header", at: 10).isEmpty)
+    precondition(NetworkActivity.top(first, since: next).isEmpty)
+    precondition(RankingCommand.path(pid: -1) == nil)
+    print("PASS: nettop missing/invalid rows, reordered columns, PID reuse, first sample and top three")
+}
+
+func checkRankingCommands() {
+    let completed = DispatchSemaphore(value: 0)
+    let command = RankingCommand("/bin/echo", ["sample"]) { output in
+        precondition(!Thread.isMainThread && output == "sample\n")
+        completed.signal()
+    }
+    withExtendedLifetime(command) {
+        precondition(completed.wait(timeout: .now() + 3) == .success)
+    }
+    let cancelled = DispatchSemaphore(value: 0)
+    var pending: RankingCommand? = RankingCommand("/bin/sleep", ["10"]) { _ in cancelled.signal() }
+    precondition(pending != nil)
+    pending = nil
+    precondition(cancelled.wait(timeout: .now() + 3) == .success)
+    print("PASS: ranking command background delivery and cancellation during launch")
+}
+
+func checkSamplingPlan() {
+    let closed = SamplingPlan(status: [.Memory], menu: [.CPU, .GPU, .Battery, .Fan, .Disk, .Network], opened: false,
+                              widgets: [], graphs: [], statusTemperatures: [.CPU], showLoad: true)
+    precondition(closed.active == [.CPU, .GPU, .Memory] && closed.history == [.CPU, .GPU])
+    precondition(closed.temperatures.isEmpty && !closed.loadAverage)
+    let open = SamplingPlan(status: [.Memory], menu: [.CPU, .GPU, .Fan, .Battery, .Disk], opened: true,
+                            widgets: [.Network], graphs: [.Memory], statusTemperatures: [.Memory], showLoad: false)
+    precondition(open.active == [.CPU, .GPU, .Memory, .Fan, .Battery, .Disk, .Network])
+    precondition(open.history == [.CPU, .GPU, .Memory] && open.temperatures == [.cpu, .gpu, .memory] && open.loadAverage)
+    let widgets = SamplingPlan(status: [], menu: [], opened: false, widgets: [.CPU, .Memory, .Network, .Battery],
+                               graphs: [], statusTemperatures: [], showLoad: false)
+    precondition(widgets.temperatures == [.cpu, .memory] && widgets.history.isEmpty)
+    precondition(open.requiresMoreHardware(than: closed))
+    precondition(!closed.requiresMoreHardware(than: open))
+    var diskOnlyChange = closed
+    diskOnlyChange.active.insert(.Disk)
+    precondition(!diskOnlyChange.requiresMoreHardware(than: closed))
+    precondition(!SamplingPlan().needsHardware)
+    precondition(TemperatureSensors.CPU_0_DIE.measurementGroup == .cpu)
+    precondition(TemperatureSensors.GPU_0_PROXIMITY.measurementGroup == .gpu)
+    precondition(TemperatureSensors.MEM_SLOTS_PROXIMITY.measurementGroup == .memory)
+    print("PASS: hidden, visible and widget-only demand, chart history, Apple Silicon and Intel temperature selection")
+}
+
+func checkSamplingQueue() {
+    let queue = SamplingQueue("eul.regression")
+    let gate = DispatchSemaphore(value: 0)
+    var received = [Int]()
+    queue.run({
+        precondition(!Thread.isMainThread)
+        precondition(gate.wait(timeout: .now() + 2) == .success)
+        return 0
+    }) { received.append($0) }
+    queue.stop()
+    for i in 1...20 {
+        queue.run({ i }) { value in
+            precondition(Thread.isMainThread)
+            received.append(value)
+        }
+    }
+    gate.signal()
+    let deadline = Date().addingTimeInterval(2)
+    while received.isEmpty && Date() < deadline { RunLoop.main.run(until: Date().addingTimeInterval(0.01)) }
+    precondition(received == [20])
+    SamplingQueue.deliver {
+        received.append(21)
+        DispatchQueue.main.async { received.append(23) }
+    }
+    SamplingQueue.deliver { received.append(22) }
+    let end = Date().addingTimeInterval(2)
+    while received.count < 4 && Date() < end { RunLoop.main.run(until: Date().addingTimeInterval(0.01)) }
+    precondition(received == [20, 21, 22, 23])
+    print("PASS: serial hardware sampling, coalesced events, suppressed stale results and batched main-thread delivery")
+}
+
+func checkWidgetThrottle() {
+    var throttle = WidgetThrottle()
+    let kinds = [CpuEntry.kind, MemoryEntry.kind, BatteryEntry.kind, NetworkEntry.kind]
+    var requests = 0
+    for time in stride(from: 0, to: 3600, by: 3) {
+        for kind in kinds where throttle.accept(kind, at: Double(time), outdated: false) { requests += 1 }
+    }
+    precondition(requests == 960)
+    precondition(throttle.accept(BatteryEntry.kind, at: 3598, outdated: false, urgent: true))
+    precondition(!throttle.accept(BatteryEntry.kind, at: 3599, outdated: false))
+    precondition(throttle.accept(NetworkEntry.kind, at: 3598, outdated: true))
+    precondition(throttle.accept(NetworkEntry.kind, at: 3599, outdated: false))
+    throttle.reset(CpuEntry.kind)
+    precondition(throttle.accept(CpuEntry.kind, at: 3599, outdated: false))
+    precondition(!throttle.accept(MemoryEntry.kind, at: 3599, outdated: false))
+    print("PASS: four Widget kinds 4800 -> 960 hourly requests, power changes, invalidation, recovery and wake override")
+}
+
 try checkRegressions()
+checkSamplingPlan()
+checkSamplingQueue()
+checkWidgetThrottle()
+checkRankingCommands()
+checkNetworkActivity()
+checkNetwork()
+checkSchedulingAndUpdates()
 if CommandLine.arguments.contains("--hardware") { try probeHardware() }

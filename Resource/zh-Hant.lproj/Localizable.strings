@@ -161,6 +161,7 @@
 "ui.general" = "一般";
 "ui.version" = "版本";
 "ui.checking_update" = "正在檢查更新";
+"ui.update_failed" = "檢查更新失敗";
 "ui.up_to_date" = "已是最新版本";
 "ui.new_version" = "偵測到新版本";
 "ui.download" = "下載";

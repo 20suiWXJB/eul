@@ -6,20 +6,19 @@
 //  Copyright © 2020 Gao Sun. All rights reserved.
 //
 
+import Combine
 import Foundation
 import SharedLibrary
 import SystemKit
-import WidgetKit
 
-class CpuStore: ObservableObject, Refreshable {
-    @Published var temp: Double?
-    @Published var usageCPU: (system: Double, user: Double, idle: Double, nice: Double)?
-    @Published var loadAverage: [Double]?
-    @Published var physicalCores = 0
-    @Published var logicalCores = 0
-    @Published var upTime: (days: Int, hrs: Int, mins: Int, secs: Int)?
-    @Published var thermalLevel: System.ThermalLevel = .Unknown
-    @Published var usageHistory: [Double] = []
+class CpuStore: ObservableObject {
+    let objectWillChange = ObservableObjectPublisher()
+    private(set) var temp: Double?
+    private(set) var usageCPU: (system: Double, user: Double, idle: Double, nice: Double)?
+    private(set) var loadAverage: [Double]?
+    let physicalCores = System.physicalCores()
+    let logicalCores = System.logicalCores()
+    private(set) var usageHistory: [Double] = []
 
     var loadAverage1MinString: String {
         formatDouble(loadAverage?[safe: 0])
@@ -54,44 +53,24 @@ class CpuStore: ObservableObject, Refreshable {
         return String(format: "%.2f", value)
     }
 
-    private func getInfo() {
-        physicalCores = System.physicalCores()
-        logicalCores = System.logicalCores()
-        upTime = System.uptime()
-        thermalLevel = System.thermalLevel()
-    }
-
-    private func getUsage() {
-        let usage = Info.system.usageCPU()
-        usageCPU = usage
-        loadAverage = System.loadAverage()
-        usageHistory = (usageHistory + [usage.system + usage.user]).suffix(LineChart.defaultMaxPointCount)
-    }
-
-    private func getTemp() {
-        temp = SmcControl.shared.cpuDieTemperature ?? SmcControl.shared.cpuProximityTemperature
-    }
-
-    @objc func refresh() {
-        getInfo()
-        getUsage()
-        getTemp()
+    func update(_ usage: (system: Double, user: Double, idle: Double, nice: Double), load: [Double]?, temp: Double?, history: Bool) {
+        let points = history ? Array((usageHistory + [usage.system + usage.user]).suffix(LineChart.defaultMaxPointCount)) : []
+        if (usageCPU.map { $0 != usage } ?? true) || load != loadAverage || temp != self.temp || points != usageHistory {
+            objectWillChange.send()
+            usageCPU = usage
+            loadAverage = load
+            self.temp = temp
+            usageHistory = points
+        }
         writeToContainer()
     }
 
-    func writeToContainer() {
-        Container.set(CpuEntry(
+    private func writeToContainer() {
+        WidgetUpdates.shared.publish(CpuEntry(
             temp: temp,
             usageSystem: usageCPU?.system,
             usageUser: usageCPU?.user,
             usageNice: usageCPU?.nice
         ))
-        if #available(OSX 11, *), Container.isSharedStorageAvailable {
-            WidgetCenter.shared.reloadTimelines(ofKind: CpuEntry.kind)
-        }
-    }
-
-    init() {
-        initObserver(for: .StoreShouldRefresh)
     }
 }

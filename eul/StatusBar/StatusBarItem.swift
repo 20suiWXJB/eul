@@ -26,6 +26,7 @@ class StatusBarItem: NSObject {
     private var panel: StatusBarMenuPanel?
     private var panelContentView: LiquidGlassPanelView?
     private var lastMenuSize: NSSize?
+    private var menuUnload: Timer?
     private var shouldCloseObserver: NSObjectProtocol?
     private var globalMouseMonitor: Any?
     private var localEventMonitor: Any?
@@ -47,6 +48,7 @@ class StatusBarItem: NSObject {
         let width = size.width + (Info.isBigSur ? 8 : 12) + (componentsStore.showComponents ? 0 : -8)
 
         DispatchQueue.main.async { [self] in
+            guard item.length != width || statusView?.frame.width != width else { return }
             statusBarSizeChanged += 1
             item.length = width
             statusView?.setFrameSize(NSSize(width: width, height: AppDelegate.statusBarHeight))
@@ -64,7 +66,7 @@ class StatusBarItem: NSObject {
         }
 
         lastMenuSize = newSize
-        SharedStore.ui.menuWidth = newSize.width
+        if SharedStore.ui.menuWidth != newSize.width { SharedStore.ui.menuWidth = newSize.width }
 
         DispatchQueue.main.async { [weak self] in
             self?.applyMenuSize(newSize)
@@ -128,8 +130,8 @@ class StatusBarItem: NSObject {
         item.button?.action = #selector(togglePanel)
         item.button?.sendAction(on: [.leftMouseUp])
 
-        if let menuBuilder = config.menuBuilder {
-            let hosting = StatusBarMenuHostingView(rootView: menuBuilder(onMenuSizeChange))
+        if config.menuBuilder != nil {
+            let hosting = StatusBarMenuHostingView(rootView: AnyView(EmptyView()))
             hosting.translatesAutoresizingMaskIntoConstraints = true
             hosting.setFrameSize(NSSize(width: 340, height: 520))
             menuHostingView = hosting
@@ -171,7 +173,7 @@ class StatusBarItem: NSObject {
             guard statusBarSizeChanged <= 1 else {
                 return
             }
-            componentsStore.showComponents = componentsStore.showComponents
+            refresh()
         }
     }
 
@@ -215,10 +217,13 @@ class StatusBarItem: NSObject {
     }
 
     private func showPanel() {
-        guard let panel else {
-            return
+        guard let panel, let menuBuilder = config.menuBuilder else { return }
+        if let menuUnload {
+            menuUnload.invalidate()
+            self.menuUnload = nil
+        } else {
+            menuHostingView?.rootView = menuBuilder(onMenuSizeChange)
         }
-
         let size = preferredMenuSize
         applyMenuSize(size)
         positionPanel(size: size)
@@ -245,6 +250,11 @@ class StatusBarItem: NSObject {
         panel.orderOut(nil)
         lastCloseTime = Date()
         SharedStore.ui.menuOpened = false
+        // Stop menu sampling immediately, but reuse the view on a quick reopen.
+        menuUnload = Timer.scheduledTimer(withTimeInterval: 2, repeats: false) { [weak self] _ in
+            self?.menuHostingView?.rootView = AnyView(EmptyView())
+            self?.menuUnload = nil
+        }
     }
 
     private func applyMenuSize(_ size: NSSize) {

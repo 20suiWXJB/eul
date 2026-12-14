@@ -161,6 +161,7 @@
 "ui.general" = "Загальні";
 "ui.version" = "версія";
 "ui.checking_update" = "Перевірка наявності оновлення...";
+"ui.update_failed" = "Не вдалося перевірити оновлення";
 "ui.up_to_date" = "eul оновлено";
 "ui.new_version" = "доступна нова версія";
 "ui.download" = "завантаження";

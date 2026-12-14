@@ -6,6 +6,7 @@
 //  Copyright © 2020 Gao Sun. All rights reserved.
 //
 
+import Combine
 import SwiftUI
 
 enum SharedStore {
@@ -81,5 +82,19 @@ extension View {
             .environmentObject(SharedStore.diskTextComponents)
             .environmentObject(SharedStore.fanTextComponents)
             .environmentObject(SharedStore.topStore)
+    }
+}
+
+extension SharedStore {
+    static func rankingInterval(_ component: EulMenuComponent, enabled: Published<Bool>.Publisher,
+                                rate: Published<Int>.Publisher) -> AnyPublisher<Int?, Never>
+    {
+        let visible = ui.$isAwake.combineLatest(ui.$menuOpened).map { $0 && $1 }
+        return Publishers.CombineLatest4(visible, menuComponents.$activeComponents, enabled, rate)
+            .map { visible, components, enabled, interval in
+                visible && enabled && components.contains(component) ? max(interval, 1) : nil
+            }
+            .removeDuplicates()
+            .eraseToAnyPublisher()
     }
 }
