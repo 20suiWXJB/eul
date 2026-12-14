@@ -1,55 +1,20 @@
-# 液态玻璃菜单说明
+# 液态玻璃面板与设置
 
-## 架构
+## 渲染
 
-状态栏菜单已经从 `NSMenu` 换成自定义 `NSPanel`，整个面板是一层真正的系统玻璃：
+- `StatusBarMenuPanel` 是无边框 `NSPanel`，关闭系统矩形投影。`MenuSurface` 只在 26 pt 圆角外绘制柔和阴影，玻璃和内容由同一背景层裁剪。侧边和底部各留 24 pt 投影区，顶部只使用菜单栏下方的 6 pt 间距，不改变面板内容大小。macOS 26 及以上使用 `.regular` 的 `NSGlassEffectView`，早期受支持的 macOS 使用 `.popover`、`.behindWindow` 的 `NSVisualEffectView`。打开系统「减少透明度」时切到不透明窗口背景。
+- `GlassSection` 只做中性分区，不叠加模糊、渐变衬底或投影。默认对比度 45% 时深色填白 3.8%、浅色填黑 4.5%；悬停增加 5%，增加对比度时才描边。关闭动效或开启系统「减少动态效果」时不做过渡动画。
+- `MenuTrace` 用 Canvas 绘制渐隐曲线。CPU、GPU 使用现有百分比历史；网络从已有速率样本保留最多 22 个点，收发分别按各自峰值缩放，端口切换或数据中断时清空。没有有效历史时不画样例数据。内存分段只计 App、联动和压缩，缓存不重复计入。
 
-- `StatusBarMenuPanel`：无边框面板，`canBecomeKey`。
-- `LiquidGlassPanelView`：面板内容容器。
-  - macOS 26+：`NSGlassEffectView` 作为面板背景，SwiftUI 菜单放在它的 `contentView` 里。
-  - macOS 12–25：`NSVisualEffectView`（`.popover` + `.behindWindow`）作为真实背景模糊。
-  - 开启「减少透明度」时：不透明窗口背景。
-- 菜单内容本身保持透明，不再自己绘制一层“假玻璃”；面板只有一个玻璃表面，所以能看到桌面/窗口的真实模糊和折射。
-- 面板圆角 16，使用 `NSPanel.hasShadow` 提供系统投影。
+## 交互与设置
 
-## 交互
-
-- 点击状态栏图标：打开/关闭面板。
-- 点击面板外部、按 Esc、切换到其他 App：关闭面板。
-- 设置页/退出/结束进程等动作：通过 `.StatusBarMenuShouldClose` 通知关闭面板。
-- `SharedStore.ui.menuOpened` 在打开/关闭时更新，CPU/内存/网络 Top 列表的加载逻辑不变。
-
-## 菜单块样式
-
-面板是玻璃，菜单块只是玻璃上的内容。设置页仍可切换：
-
-- **通透（clear）**：macOS 26+ 默认。几乎不填充，只留高光边、细轮廓和轻阴影。
-- **卡片（card）**：半透明填色、顶部 sheen、内侧阴影和更明显投影。
-
-参数集中在 `LiquidGlassCardBackground`：`clearBody` / `glassBody`。
-
-## 文件
-
-- `eul/StatusBar/StatusBarItem.swift`：状态栏项、面板创建/定位/关闭、事件处理。
-- `eul/StatusBar/StatusBarMenuHostingView.swift`：`StatusBarMenuPanel`、`LiquidGlassPanelView`、状态栏点击 hosting view。
-- `eul/Components/LiquidGlassBackground.swift`：菜单块样式、预览。
-- `eul/Views/Menu/StatusMenuView.swift`：菜单内容；`LiquidGlassBackdrop` 在通透样式下不绘制。
-- `eul/Store/PreferenceStore.swift`：`liquidGlassStyle` / `liquidGlassIntensity`。
-- `eul/Views/Preference/PreferenceDisplayView.swift`：样式选择、强度滑块和预览。
+- 顶部工具栏固定，面板宽度为 340 / 380 / 420 pt，高度上限为当前屏幕可用高度的 85%。展开模块时顶部位置不变，超出后可滚动。风扇和电池仅在相邻且都收起时并排，不改变已有排序。
+- 点模块展开详情；启用排行榜的模块可单独折叠进程列表。更多菜单提供应用切换、访达定位、终止确认。面板关闭即更新 `menuOpened`，沿用原有按需采集与两秒视图复用逻辑。
+- 齿轮打开偏好设置；更多菜单提供关于及退出。设置分为通用、外观、状态栏、下拉面板、刷新频率、关于。外观预览使用已有 CPU 读数，不启动额外采集。状态栏文字排列和面板信息密度可独立设置。
+- `PanelPreferences` 在原 `preference` JSON 内读写。新键优先；旧 `liquidGlassIntensity` 保留百分比，`liquidGlassOpacity` 延用原反转和 60% 下限，仅有 `liquidGlassStyle` 时 clear / card 分别映射 20% / 80%。旧紧凑文字首次映射为紧凑面板，其余默认标准。原先启用的排行榜首次展开，之后分别保存详情、榜单的展开状态。原有模块排序、语言、刷新和状态栏配置仍使用原键。
 
 ## 验证
 
-1. 退出旧版 eul，运行 Debug 构建；点击状态栏图标应打开/关闭面板。
-2. 点击面板外部、按 Esc，面板应关闭。
-3. 在面板中点 Preferences，面板关闭并打开设置窗口。
-4. 切换浅色/深色，观察面板背景是否跟随桌面模糊；切换「通透 / 卡片」。
-5. 开启系统「减少透明度」，面板应变成不透明背景。
-6. 重启应用，确认样式和强度保留。
-
-## 参考
-
-- [metneo/LiquidGlass](https://github.com/metneo/LiquidGlass)：纯 SwiftUI 玻璃 fallback 的高光边/阴影配方。
-- [SohrabZ/swiftui-macos-app](https://github.com/SohrabZ/swiftui-macos-app)：窗口级原生玻璃 + 渐变背景衬托。
-- [cmux WindowGlassEffect.swift](https://github.com/manaflow-ai/cmux/blob/3350c9e24fc2c6394e584f167631944cd5476f2f/Sources/Windowing/WindowGlassEffect.swift)：`NSGlassEffectView` 的窗口级封装与旧系统回退。
-- [OskarGroth/MaterialView](https://github.com/OskarGroth/MaterialView)：可调模糊的替代方案，但依赖私有 `CABackdropLayer`/`CAFilter`，不采用。
-- Apple：[NSGlassEffectView](https://developer.apple.com/documentation/AppKit/NSGlassEffectView)、[glassEffect(in:)](https://developer.apple.com/documentation/SwiftUI/View/glassEffect(_:in:))。
+1. 用 `/usr/bin/python3 Tests/run-regressions.py` 检查新用户默认值、配置迁移、序列化和原有采集回归。按 `DEVELOPMENT.md` 构建 Debug。正式目标不包含 `Views/LiquidGlass.prototype` 下的样机入口与数据。
+2. 点击状态栏打开，检查温度、曲线、分段内存和上传下载。展开 CPU 和内存榜单，再展开最后的电池，确认可滚到末尾，工具栏不移动。检查初次打开、展开和滚到底时四角外侧没有直角线框。测试 Esc、外部点击及快速重开。
+3. 切换自动、深浅主题、对比度、信息密度、减少动态效果和减少透明度。检查设置页预览、菜单和小屏幕滚动，并在重启后核对排序、详情与排行榜状态。

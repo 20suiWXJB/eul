@@ -214,7 +214,9 @@
 "cpu_display_mode.load_average" = "Load Average";
 
 //MARK: Widget
-"widget.not_available" = "eul data is unavailable or outdated";
+"widget.not_available" = "eul data is unavailable";
+"widget.waiting" = "Waiting for eul data…";
+"widget.expired" = "eul data has expired";
 "widget.cpu.title" = "CPU Widget";
 "widget.cpu.description" = "Display CPU information";
 "widget.memory.title" = "Memory Widget";
@@ -233,3 +235,18 @@
 "ui.liquid_glass_style" = "Menu glass style";
 "ui.liquid_glass_style.clear" = "Clear";
 "ui.liquid_glass_style.card" = "Card";
+
+"About" = "About";
+"Dropdown panel" = "Dropdown panel";
+"More actions" = "More actions";
+"Expand details" = "Expand details";
+"Collapse details" = "Collapse details";
+"Active processes" = "Active processes";
+"Check for updates" = "Check for updates";
+"Module contrast" = "Module contrast";
+"Density" = "Density";
+"Compact" = "Compact";
+"Standard" = "Standard";
+"Spacious" = "Spacious";
+"Animations" = "Animations";
+"Preview" = "Preview";

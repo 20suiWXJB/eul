@@ -21,7 +21,7 @@ struct CpuWidgetEntryView: View {
     var entry: Provider.Entry
 
     var body: some View {
-        ZStack {
+        WidgetDataView(entry) { entry in
             VStack(spacing: 8) {
                 Spacer()
                 HStack(alignment: .top) {
@@ -58,9 +58,6 @@ struct CpuWidgetEntryView: View {
                 Spacer()
             }
             .padding(16)
-            if !entry.isValid {
-                WidgetNotAvailbleView(text: "widget.not_available".localized())
-            }
         }
     }
 }

@@ -5,8 +5,8 @@ import WidgetKit
 
 final class WidgetUpdates: ObservableObject {
     static let shared = WidgetUpdates()
-    private static let components: [String: EulComponent] = [CpuEntry.kind: .CPU, MemoryEntry.kind: .Memory,
-                                                             BatteryEntry.kind: .Battery, NetworkEntry.kind: .Network]
+    fileprivate static let components: [String: EulComponent] = [CpuEntry.kind: .CPU, MemoryEntry.kind: .Memory,
+                                                                 BatteryEntry.kind: .Battery, NetworkEntry.kind: .Network]
     // If WidgetKit cannot report configurations (e.g. ad-hoc signing), keep the shared data alive.
     @Published private(set) var installed = Set(components.values) {
         didSet {
@@ -14,10 +14,12 @@ final class WidgetUpdates: ObservableObject {
         }
     }
 
-    private var querying = false
+    private var demand = WidgetDemand()
+    private var pendingQuery: UUID?
     private var throttle = WidgetThrottle()
 
     func reset() {
+        pendingQuery = nil
         throttle = WidgetThrottle()
     }
 
@@ -34,19 +36,38 @@ final class WidgetUpdates: ObservableObject {
     }
 
     func checkConfigurations() {
-        guard !querying else { return }
-        querying = true
+        // A callback missing for a whole polling interval must not block later queries.
+        if pendingQuery != nil { updateDemand(nil) }
+        let query = UUID()
+        pendingQuery = query
         WidgetCenter.shared.getCurrentConfigurations { result in
             DispatchQueue.main.async { [self] in
-                querying = false
-                let next: Set<EulComponent>
+                guard pendingQuery == query else { return }
+                pendingQuery = nil
                 switch result {
-                case let .success(configurations): next = Set(configurations.compactMap { Self.components[$0.kind] })
-                case .failure: next = Set(Self.components.values)
+                case let .success(configurations):
+                    updateDemand(Set(configurations.compactMap { Self.components[$0.kind] }))
+                case .failure:
+                    updateDemand(nil)
                 }
-                if next != installed { installed = next }
             }
         }
+    }
+
+    private func updateDemand(_ reported: Set<EulComponent>?) {
+        let next = demand.resolve(reported)
+        if next != installed { installed = next }
+    }
+}
+
+struct WidgetDemand {
+    private var previous = Set<EulComponent>()
+
+    // Start additions immediately, but require two successful polls to confirm removal.
+    mutating func resolve(_ reported: Set<EulComponent>?) -> Set<EulComponent> {
+        guard let reported = reported else { return Set(WidgetUpdates.components.values) }
+        defer { previous = reported }
+        return previous.union(reported)
     }
 }
 

@@ -70,9 +70,11 @@ struct DiskMenuBlockView: View {
     @EnvironmentObject var diskStore: DiskStore
 
     var body: some View {
-        VStack(spacing: 8) {
-            Text("component.disk".localized())
-                .menuSection()
+        MenuCard(component: .Disk) {
+            Text(diskStore.list.map { String($0.disks.count) } ?? "—")
+                .font(.system(size: 23, weight: .semibold))
+                .frame(maxWidth: .infinity, alignment: .leading).padding(.top, 6)
+        } details: {
             if let list = diskStore.list {
                 ForEach(list.disks) {
                     DiskRowView(disk: $0)
@@ -83,7 +85,5 @@ struct DiskMenuBlockView: View {
                     .padding(.bottom, 4)
             }
         }
-        .padding(.top, 2)
-        .liquidGlassBlockWithPreference()
     }
 }

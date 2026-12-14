@@ -215,7 +215,9 @@
 "cpu_display_mode.load_average" = "平均负载";
 
 //MARK: Widget
-"widget.not_available" = "eul 数据不可用或已过期";
+"widget.not_available" = "eul 数据不可用";
+"widget.waiting" = "正在等待 eul 数据…";
+"widget.expired" = "eul 数据已过期";
 "widget.cpu.title" = "CPU 小组件";
 "widget.cpu.description" = "显示 CPU 相关信息";
 "widget.memory.title" = "内存小组件";
@@ -234,3 +236,18 @@
 "ui.liquid_glass_style" = "菜单玻璃样式";
 "ui.liquid_glass_style.clear" = "通透";
 "ui.liquid_glass_style.card" = "卡片";
+
+"About" = "关于";
+"Dropdown panel" = "下拉面板";
+"More actions" = "更多操作";
+"Expand details" = "展开详情";
+"Collapse details" = "收起详情";
+"Active processes" = "活跃进程";
+"Check for updates" = "检查更新";
+"Module contrast" = "模块对比度";
+"Density" = "信息密度";
+"Compact" = "紧凑";
+"Standard" = "标准";
+"Spacious" = "宽松";
+"Animations" = "动效";
+"Preview" = "预览";

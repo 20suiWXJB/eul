@@ -24,15 +24,15 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private func showPreferences() {
         if window == nil {
             let window = NSWindow(
-                contentRect: NSRect(x: 0, y: 0, width: 480, height: 300),
+                contentRect: NSRect(x: 0, y: 0, width: 760, height: 560),
                 styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
                 backing: .buffered, defer: false
             )
+            window.contentMinSize = NSSize(width: 700, height: 480)
             window.center()
             window.setFrameAutosaveName("Eul Preferences")
             window.isReleasedWhenClosed = false
             window.titlebarAppearsTransparent = true
-            window.standardWindowButton(.zoomButton)?.isHidden = true
             window.standardWindowButton(.miniaturizeButton)?.isHidden = true
             window.delegate = self
             self.window = window

@@ -20,7 +20,7 @@ struct NetworkWidgetEntryView: View {
     var entry: Provider.Entry
 
     var body: some View {
-        ZStack {
+        WidgetDataView(entry) { entry in
             VStack(alignment: .leading, spacing: 4) {
                 Spacer()
                 HStack(spacing: 4) {
@@ -51,9 +51,6 @@ struct NetworkWidgetEntryView: View {
                 Spacer()
             }
             .padding(16)
-            if !entry.isValid {
-                WidgetNotAvailbleView(text: "widget.not_available".localized())
-            }
         }
     }
 }

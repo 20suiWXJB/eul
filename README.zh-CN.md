@@ -24,7 +24,7 @@ eul 是一款使用 SwiftUI 开发的 macOS 菜单栏系统监控工具。本项
 
 本分支要求 macOS 12.0 或更高版本。
 
-安装包包含 arm64 和 x86_64 两种架构。硬件功能已在 Apple M4 Pro 上测试，其他 Mac 尚未完成实机验证。Release 版本的小组件共享功能尚未验收，本地 Debug 版本禁用小组件数据共享。
+安装包包含 arm64 和 x86_64 两种架构。硬件功能已在 Apple M4 Pro 上测试，其他 Mac 尚未完成实机验证。Debug 和 Release 均支持小组件数据共享，使用时请保持 eul 主程序运行。
 
 ## 安装
 
@@ -32,6 +32,8 @@ eul 是一款使用 SwiftUI 开发的 macOS 菜单栏系统监控工具。本项
 2. 如果 eul 正在运行，先退出应用。
 3. 打开 DMG，将 `eul.app` 拖入 `Applications`（应用程序）文件夹。
 4. 从应用程序文件夹启动 eul。
+
+更新后如果小组件一直没有数据，先确认菜单栏读数正常。在“活动监视器”中通过“打开的文件和端口”确认进程属于 `/Applications/eul.app/Contents/PlugIns/`，仅退出对应的 `CpuWidgetExtension`、`MemoryWidgetExtension`、`NetworkWidgetExtension` 或 `BatteryWidgetExtension`，让系统按需重新加载。无需重置全局缓存。
 
 当前安装包使用 ad-hoc 签名，尚未经过 Apple 公证。应用沿用原版标识，安装时会替换已有的 eul，不能与原版同时安装。
 

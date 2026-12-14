@@ -28,6 +28,12 @@ struct HorizontalOrganizingView<Element: JSONCodabble & Equatable & Hashable, El
     }
 
     var body: some View {
+        ScrollView(.horizontal, showsIndicators: true) {
+            ordering
+        }.fixedSize(horizontal: false, vertical: true)
+    }
+
+    private var ordering: some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack {
                 if let title = title {
@@ -68,7 +74,7 @@ struct HorizontalOrganizingView<Element: JSONCodabble & Equatable & Hashable, El
                         }
                     }
                     .padding(.vertical, 4)
-                    .padding(.horizontal, 12)
+                    .padding(.horizontal, 8)
                     .background(Color.controlBackground)
                     .cornerRadius(4)
                     .offset(x: self.dragging == element ? self.offsetWidth : 0)
@@ -115,7 +121,7 @@ struct HorizontalOrganizingView<Element: JSONCodabble & Equatable & Hashable, El
                 Spacer()
             }
             .padding(.vertical, 8)
-            .padding(.horizontal, 12)
+            .padding(.horizontal, 8)
             .background(
                 RoundedRectangle(cornerRadius: 4, style: .continuous)
                     .stroke(Color.border, lineWidth: 1)
@@ -136,7 +142,7 @@ struct HorizontalOrganizingView<Element: JSONCodabble & Equatable & Hashable, El
                             buildElementView(element)
                         }
                         .padding(.vertical, 4)
-                        .padding(.horizontal, 12)
+                        .padding(.horizontal, 8)
                         .background(Color.controlBackground)
                         .cornerRadius(4)
                         .contentShape(Rectangle())
@@ -149,7 +155,7 @@ struct HorizontalOrganizingView<Element: JSONCodabble & Equatable & Hashable, El
                     }
                 }
                 .padding(.vertical, 8)
-                .padding(.horizontal, 12)
+                .padding(.horizontal, 8)
                 .background(
                     RoundedRectangle(cornerRadius: 4, style: .continuous)
                         .stroke(Color.border, lineWidth: 1)
@@ -158,7 +164,7 @@ struct HorizontalOrganizingView<Element: JSONCodabble & Equatable & Hashable, El
             }
         }
         .onPreferenceChange(FramePreferenceKey.self, perform: { value in
-            for data in value {
+            for data in value where frames.indices.contains(data.index) {
                 self.frames[data.index] = data.frame
             }
         })

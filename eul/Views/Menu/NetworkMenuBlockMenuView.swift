@@ -1,54 +1,51 @@
-//
-//  NetworkMenuBlockMenuView.swift
-//  eul
-//
-//  Created by Gao Sun on 2020/10/17.
-//  Copyright © 2020 Gao Sun. All rights reserved.
-//
-
 import SharedLibrary
 import SwiftUI
 
 struct NetworkMenuBlockMenuView: View {
-    @EnvironmentObject var preferenceStore: PreferenceStore
-    @EnvironmentObject var networkStore: NetworkStore
-    @EnvironmentObject var networkTopStore: NetworkTopStore
+    @EnvironmentObject private var preference: PreferenceStore
+    @EnvironmentObject private var network: NetworkStore
+    @EnvironmentObject private var config: ComponentConfigStore
+    @EnvironmentObject private var top: NetworkTopStore
+    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
-        VStack(spacing: 4) {
-            HStack {
-                Text("network".localized())
-                    .menuSection()
-                Spacer()
-                MiniSectionView(title: "network.out", value: networkStore.outSpeed)
-                    .frame(width: 60, alignment: .leading)
-                MiniSectionView(title: "network.in", value: networkStore.inSpeed)
-                    .frame(width: 60, alignment: .leading)
-            }
-            if preferenceStore.showNetworkTopActivities {
-                SeparatorView()
-                VStack(spacing: 8) {
-                    ForEach(networkTopStore.processes) { process in
-                        ProcessRowView(section: "network", process: process, nameWidth: 140) { AnyView(
-                            HStack(spacing: 4) {
-                                Text(ByteUnit(process.value.upload).readable)
-                                    .displayText()
-                                Text(ByteUnit(process.value.download).readable)
-                                    .displayText()
-                            }
-                            .frame(width: 90, alignment: .trailing)
-                        ) }
-                    }
-                    if networkTopStore.processes.count == 0 {
-                        Spacer()
-                        Text("network.no_activity".localized())
-                            .secondaryDisplayText()
-                        Spacer()
+        MenuCard(component: .Network) {
+            HStack(spacing: 14) {
+                speed(download: true)
+                Divider()
+                speed(download: false)
+            }.frame(height: 36).padding(.top, 9)
+        } details: {
+            let port = config[.Network].networkPortSelection
+            MenuDetail(title: "network.port.select".localized(), value: port.isEmpty ? network.autoPortDesscription : port)
+            if preference.showNetworkTopActivities {
+                Divider()
+                ProcessRanking(component: .Network, count: top.processes.count) {
+                    ForEach(top.processes) { process in
+                        ProcessRowView(process: process) {
+                            Text("↓ \(ByteUnit(process.value.download).readable)").frame(width: 74, alignment: .trailing)
+                            Text("↑ \(ByteUnit(process.value.upload).readable)").frame(width: 74, alignment: .trailing)
+                        }
                     }
                 }
-                .frame(height: 58, alignment: .top)
             }
         }
-        .liquidGlassBlockWithPreference()
+    }
+
+    private func speed(download: Bool) -> some View {
+        let color = download ? EulMenuComponent.Network.accent(scheme) : Color(panelRGB: scheme == .dark ? 0xFFB262 : 0xBB5000)
+        let speed = download ? network.inSpeed : network.outSpeed
+        let parts = speed.components(separatedBy: " ")
+        let values = network.history.map { download ? $0.download : $0.upload }
+        return HStack(spacing: 6) {
+            Image(systemName: download ? "arrow.down" : "arrow.up").foregroundStyle(color)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(parts[0]).font(.system(size: 18, weight: .semibold))
+                if parts.count > 1 { Text(parts[1]).font(.system(size: 10)).foregroundStyle(.secondary) }
+            }.fixedSize()
+            MenuTrace(values: values, color: color, maximum: max(1, values.max() ?? 0))
+        }
+        .frame(maxWidth: .infinity).accessibilityElement(children: .ignore)
+        .accessibilityLabel("\((download ? "network.in" : "network.out").localized()) \(speed)")
     }
 }

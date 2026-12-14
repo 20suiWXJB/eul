@@ -36,12 +36,12 @@ struct GpuView: View {
     var body: some View {
         HStack(spacing: 6) {
             if config.showIcon {
-                Image("GPU")
-                    .resizable()
-                    .frame(width: 13, height: 13)
+                Image(systemName: EulMenuComponent.GPU.symbol)
+                    .font(.system(size: 13, weight: .medium))
+                    .accessibilityLabel(EulMenuComponent.GPU.localizedDescription)
             }
             if config.showGraph {
-                LineChart(points: gpuStore.usageHistory)
+                LineChart(points: Array(gpuStore.usageHistory.suffix(LineChart.defaultMaxPointCount)))
             }
             if textStore.showComponents {
                 StatusBarTextView(texts: texts)

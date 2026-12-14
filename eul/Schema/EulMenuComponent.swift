@@ -50,10 +50,10 @@ enum EulMenuComponent: String, CaseIterable, Identifiable, JSONCodabble {
     case GPU
 
     static var allCases: [EulMenuComponent] {
-        [.CPU, .GPU]
+        [.CPU, .GPU, .Memory, .Network]
             .appending(.Fan, condition: SmcControl.shared.isFanValid)
-            .appending([.Memory, .Network, .Bluetooth, .Disk])
             .appending(.Battery, condition: SharedStore.battery.isValid)
+            .appending([.Bluetooth, .Disk])
     }
 
     static var defaultComponents: [Self] {

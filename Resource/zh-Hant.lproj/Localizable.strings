@@ -215,7 +215,9 @@
 "cpu_display_mode.load_average" = "平均負載";
 
 //MARK: Widget
-"widget.not_available" = "eul 尚未啟動";
+"widget.not_available" = "eul 資料無法使用";
+"widget.waiting" = "正在等待 eul 資料…";
+"widget.expired" = "eul 資料已過期";
 "widget.cpu.title" = "CPU 小工具";
 "widget.cpu.description" = "顯示 CPU 相關訊息";
 "widget.memory.title" = "記憶體小工具";
@@ -232,3 +234,18 @@
 "ui.liquid_glass_style" = "選單玻璃樣式";
 "ui.liquid_glass_style.clear" = "通透";
 "ui.liquid_glass_style.card" = "卡片";
+
+"About" = "關於";
+"Dropdown panel" = "下拉面板";
+"More actions" = "更多操作";
+"Expand details" = "展開詳細資訊";
+"Collapse details" = "收合詳細資訊";
+"Active processes" = "活躍程序";
+"Check for updates" = "檢查更新";
+"Module contrast" = "模組對比度";
+"Density" = "資訊密度";
+"Compact" = "緊湊";
+"Standard" = "標準";
+"Spacious" = "寬鬆";
+"Animations" = "動態效果";
+"Preview" = "預覽";

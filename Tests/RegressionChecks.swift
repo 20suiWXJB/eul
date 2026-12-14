@@ -94,28 +94,28 @@ func checkWidgetSharing() throws {
     let now = Date()
     precondition(Container.get(MemoryEntry.self) == nil)
     let missing = provider.makeTimeline(at: now)
-    precondition(missing.entries.count == 1 && missing.entries[0].outdated)
+    precondition(missing.entries.count == 1 && missing.entries[0].status == .waiting)
     precondition(missing.policy == .after(now.addingTimeInterval(15)))
 
     defaults.set(Data("invalid plist".utf8), forKey: MemoryEntry.containerKey)
     precondition(Container.get(MemoryEntry.self) == nil)
-    precondition(provider.makeTimeline(at: now).entries[0].outdated)
+    precondition(provider.makeTimeline(at: now).entries[0].status == .waiting)
 
     let entry = MemoryEntry(date: now.addingTimeInterval(-30), used: 10, total: 18, temp: 50)
     Container.set(entry)
     let decoded = Container.get(MemoryEntry.self)!
     precondition(decoded.date == entry.date && decoded.used == 10 && decoded.total == 18 && decoded.temp == 50)
-    precondition(decoded.isValid)
-    precondition(entry.expirationDate == now.addingTimeInterval(30))
+    let stale = now.addingTimeInterval(30)
+    let expiry = now.addingTimeInterval(270)
     let timeline = provider.makeTimeline(at: now)
-    precondition(timeline.entries.count == 2 && !timeline.entries[0].outdated)
-    precondition(timeline.entries[1].outdated && timeline.entries[1].date == entry.expirationDate)
+    precondition(timeline.entries.map(\.date) == [now, stale, expiry])
+    precondition(timeline.entries.map(\.status) == [.fresh, .stale, .expired])
+    precondition(timeline.entries[1].sample?.date == entry.date && timeline.entries[1].sample?.used == 10)
     precondition(timeline.policy == .after(now.addingTimeInterval(15)))
-    precondition(provider.makeTimeline(at: entry.expirationDate).entries.count == 1)
-    precondition(MemoryEntry(date: now.addingTimeInterval(-59), used: 10, total: 18).isValid)
-    precondition(!MemoryEntry(date: now.addingTimeInterval(-60), used: 10, total: 18).isValid)
-    precondition(!MemoryEntry(date: now.addingTimeInterval(-61), used: 10, total: 18).isValid)
-    precondition(!MemoryEntry(date: now, outdated: true).isValid)
+    precondition(provider.makeTimeline(at: stale.addingTimeInterval(-1)).entries.first?.status == .fresh)
+    precondition(provider.makeTimeline(at: stale).entries.map(\.status) == [.stale, .expired])
+    precondition(provider.makeTimeline(at: expiry.addingTimeInterval(-1)).entries.first?.status == .stale)
+    precondition(provider.makeTimeline(at: expiry).entries.map(\.status) == [.expired])
 
     Container.set(CpuEntry(temp: 48, usageSystem: 12, usageUser: 24))
     Container.set(BatteryEntry(acPowered: true, charge: 0.75, capacity: 4500, maxCapacity: 6000))
@@ -128,10 +128,9 @@ func checkWidgetSharing() throws {
     reader.waitUntilExit()
     precondition(reader.terminationStatus == 0)
 
-    Container.set(MemoryEntry(date: now.addingTimeInterval(-61), used: 10, total: 18))
-    let expired = provider.makeTimeline(at: now)
-    precondition(expired.entries.count == 1 && !expired.entries[0].isValid)
-    print("PASS: isolated Widget storage, Codable/cross-process reads, missing/corrupt data, 60-second expiry and timeline")
+    Container.set(MemoryEntry(date: now, outdated: true))
+    precondition(provider.makeTimeline(at: now).entries.map(\.status) == [.unavailable])
+    print("PASS: isolated Widget storage, missing/corrupt readings, 60s stale and 300s expiry timelines")
 }
 
 func checkBatteryCapacity() {
@@ -285,13 +284,13 @@ func probeGPULoad() throws {
 
 if CommandLine.arguments.contains("--read-widget") {
     let entry = Container.get(MemoryEntry.self)!
-    precondition(entry.used == 10 && entry.total == 18 && entry.temp == 50 && entry.isValid)
+    precondition(entry.used == 10 && entry.total == 18 && entry.temp == 50 && entry.status(at: Date()) == .fresh)
     let cpu = Container.get(CpuEntry.self)!
     let battery = Container.get(BatteryEntry.self)!
     let network = Container.get(NetworkEntry.self)!
-    precondition(cpu.isValid && cpu.temp == 48 && cpu.usageUser == 24 && cpu.usageSystem == 12)
-    precondition(battery.isValid && battery.acPowered && battery.charge == 0.75 && battery.capacity == 4500)
-    precondition(network.isValid && network.inSpeedInByte == 4096 && network.outSpeedInByte == 512)
+    precondition(cpu.status(at: Date()) == .fresh && cpu.temp == 48 && cpu.usageUser == 24 && cpu.usageSystem == 12)
+    precondition(battery.status(at: Date()) == .fresh && battery.acPowered && battery.charge == 0.75 && battery.capacity == 4500)
+    precondition(network.status(at: Date()) == .fresh && network.inSpeedInByte == 4096 && network.outSpeedInByte == 512)
     print("PASS: separate process read all four Widget kinds")
     exit(0)
 }
@@ -440,6 +439,21 @@ func checkSamplingQueue() {
     print("PASS: serial hardware sampling, coalesced events, suppressed stale results and batched main-thread delivery")
 }
 
+func checkWidgetDemand() {
+    var demand = WidgetDemand()
+    precondition(demand.resolve([]).isEmpty)
+    precondition(demand.resolve([.CPU, .Memory]) == [.CPU, .Memory])
+    precondition(demand.resolve([.CPU]) == [.CPU, .Memory])
+    precondition(demand.resolve([.CPU]) == [.CPU])
+    precondition(demand.resolve([]) == [.CPU])
+    precondition(demand.resolve([.CPU]) == [.CPU])
+    precondition(demand.resolve(nil) == [.CPU, .Memory, .Network, .Battery])
+    precondition(demand.resolve([.CPU]) == [.CPU])
+    precondition(demand.resolve([]) == [.CPU])
+    precondition(demand.resolve([]).isEmpty)
+    print("PASS: Widget demand tolerates a missing poll and recovers after error or removal")
+}
+
 func checkWidgetThrottle() {
     var throttle = WidgetThrottle()
     let kinds = [CpuEntry.kind, MemoryEntry.kind, BatteryEntry.kind, NetworkEntry.kind]
@@ -458,9 +472,36 @@ func checkWidgetThrottle() {
     print("PASS: four Widget kinds 4800 -> 960 hourly requests, power changes, invalidation, recovery and wake override")
 }
 
+func checkPanelPreferences() throws {
+    let fresh = PanelPreferences()
+    precondition(fresh.density.width == 380 && fresh.contrast == 0.45 && fresh.motion)
+    precondition(fresh.expanded.isEmpty && fresh.rankings.isEmpty)
+    let old: [String: Any] = ["liquidGlassStyle": "card", "liquidGlassIntensity": 0.2,
+                              "liquidGlassOpacity": 0.1, "textDisplay": "compact",
+                              "showCPUTopActivities": true, "showRAMTopActivities": false, "showNetworkTopActivities": true]
+    var settings = PanelPreferences(old)
+    precondition(settings.contrast == 0.2 && settings.density.width == 340)
+    precondition(settings.expanded == ["CPU", "Network"] && settings.rankings == settings.expanded)
+    precondition(PanelPreferences(["liquidGlassOpacity": 0.9]).contrast == 0.6)
+    precondition(PanelPreferences(["liquidGlassOpacity": 0.1]).contrast == 0.9)
+    precondition(PanelPreferences(["liquidGlassStyle": "clear"]).contrast < PanelPreferences(["liquidGlassStyle": "card"]).contrast)
+    settings.density = .spacious
+    settings.motion = false
+    settings.contrast = 0
+    settings.expanded = []
+    settings.rankings = ["CPU"]
+    let data = try JSONSerialization.data(withJSONObject: old.merging(settings.dictionary) { _, new in new })
+    let restored = PanelPreferences(try JSONSerialization.jsonObject(with: data) as! [String: Any])
+    precondition(restored.density.width == 420 && restored.contrast == 0 && !restored.motion)
+    precondition(restored.expanded.isEmpty && restored.rankings == ["CPU"])
+    print("PASS: panel defaults, glass migration, density and independent disclosure persistence")
+}
+
+try checkPanelPreferences()
 try checkRegressions()
 checkSamplingPlan()
 checkSamplingQueue()
+checkWidgetDemand()
 checkWidgetThrottle()
 checkRankingCommands()
 checkNetworkActivity()

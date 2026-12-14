@@ -21,7 +21,7 @@ struct MemoryWidgetEntryView: View {
     var entry: Provider.Entry
 
     var body: some View {
-        ZStack {
+        WidgetDataView(entry) { entry in
             VStack(spacing: 8) {
                 Spacer()
                 HStack(alignment: .top) {
@@ -41,21 +41,16 @@ struct MemoryWidgetEntryView: View {
                     Spacer()
                 }
                 .padding(.bottom, 24)
-                if entry.isValid {
-                    HStack {
-                        Group {
-                            WidgetSectionView(title: "memory.usage".localized(), value: entry.used.memoryString)
-                            WidgetSectionView(title: "memory.free".localized(), value: (entry.total - entry.used).memoryString)
-                        }
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                HStack {
+                    Group {
+                        WidgetSectionView(title: "memory.usage".localized(), value: entry.used.memoryString)
+                        WidgetSectionView(title: "memory.free".localized(), value: (entry.total - entry.used).memoryString)
                     }
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 Spacer()
             }
             .padding(16)
-            if !entry.isValid {
-                WidgetNotAvailbleView(text: "widget.not_available".localized())
-            }
         }
     }
 }

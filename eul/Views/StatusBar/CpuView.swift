@@ -42,12 +42,12 @@ struct CpuView: View {
     var body: some View {
         HStack(spacing: 6) {
             if config.showIcon {
-                Image("CPU")
-                    .resizable()
-                    .frame(width: 13, height: 13)
+                Image(systemName: EulMenuComponent.CPU.symbol)
+                    .font(.system(size: 13, weight: .medium))
+                    .accessibilityLabel(EulMenuComponent.CPU.localizedDescription)
             }
             if config.showGraph {
-                LineChart(points: cpuStore.usageHistory)
+                LineChart(points: Array(cpuStore.usageHistory.suffix(LineChart.defaultMaxPointCount)))
             }
             if textStore.showComponents {
                 StatusBarTextView(texts: texts)

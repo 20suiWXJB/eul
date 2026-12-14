@@ -20,14 +20,14 @@ struct StatusBarTextView: View {
     func getCompactRow(_ index: Int) -> some View {
         VStack(alignment: alignment, spacing: 0) {
             Text(self.texts[index * 2])
-                .compact(design: fontDesign)
+                .font(.system(size: 9, weight: .medium, design: fontDesign))
             Text(self.texts[index * 2 + 1])
-                .compact(design: fontDesign)
+                .font(.system(size: 9, weight: .medium, design: fontDesign))
         }
     }
 
     var body: some View {
-        HStack {
+        HStack(spacing: 6) {
             if preferenceStore.textDisplay == .singleLine {
                 ForEach(0..<texts.count, id: \.self) {
                     Text(self.texts[$0])
@@ -45,5 +45,7 @@ struct StatusBarTextView: View {
                 }
             }
         }
+        .monospacedDigit()
+        .lineLimit(1)
     }
 }

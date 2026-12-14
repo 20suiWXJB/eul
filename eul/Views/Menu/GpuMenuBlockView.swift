@@ -1,52 +1,26 @@
-//
-//  GpuMenuBlockView.swift
-//  eul
-//
-//  Created by Gao Sun on 2021/1/24.
-//  Copyright © 2021 Gao Sun. All rights reserved.
-//
-
 import SwiftUI
 
 struct GpuMenuBlockView: View {
-    @EnvironmentObject var gpuStore: GpuStore
+    @EnvironmentObject private var gpuStore: GpuStore
 
-    func toGHzString(_ mhz: Int) -> String {
+    private func toGHzString(_ mhz: Int) -> String {
         String(format: "%.1f", Double(mhz) / 1000) + "GHz"
     }
 
     var body: some View {
-        VStack(spacing: 8) {
-            HStack(alignment: .center) {
-                Text("component.gpu".localized())
-                    .menuSection()
-                Spacer()
-                LineChart(points: gpuStore.usageHistory, frame: CGSize(width: 35, height: 20))
-            }
+        MenuCard(component: .GPU, temperature: gpuStore.temperatureAverage?.temperatureString) {
+            UsageSummary(component: .GPU, value: gpuStore.usageAverageString ?? "—", points: gpuStore.usageHistory)
+        } details: {
+            if gpuStore.gpus.isEmpty { Text("N/A") }
             ForEach(gpuStore.gpus) { gpu in
+                let stats = gpuStore.getStatustic(for: gpu)
+                MenuDetail(title: gpu.model ?? "N/A", value: stats.map { "\($0.usagePercentage)%" } ?? "N/A")
                 HStack {
-                    Text(gpu.model ?? "N/A")
-                        .secondaryDisplayText()
-                        .lineLimit(1)
-                    Spacer()
-                    if let statistic = gpuStore.getStatustic(for: gpu) {
-                        if let coreClock = statistic.coreClock {
-                            MenuInfoView(label: "core", text: toGHzString(coreClock))
-                        }
-                        if let memoryClock = statistic.memoryClock {
-                            MenuInfoView(label: "mem", text: toGHzString(memoryClock))
-                        }
-                        if let temperature = statistic.temperature {
-                            MenuInfoView(text: temperature.temperatureString)
-                        }
-                        MenuInfoView(text: "\(statistic.usagePercentage)%")
-                    } else {
-                        MenuInfoView(text: "N/A")
-                    }
+                    if let core = stats?.coreClock { MenuInfoView(label: "core", text: toGHzString(core)) }
+                    if let memory = stats?.memoryClock { MenuInfoView(label: "mem", text: toGHzString(memory)) }
+                    if let temp = stats?.temperature { MenuInfoView(text: temp.temperatureString) }
                 }
             }
         }
-        .padding(.top, 2)
-        .liquidGlassBlockWithPreference()
     }
 }

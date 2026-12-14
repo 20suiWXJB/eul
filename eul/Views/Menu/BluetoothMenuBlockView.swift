@@ -11,13 +11,12 @@ import SwiftUI
 
 struct BluetoothRowView: View {
     let device: BluetoothDevice
-    var nameWidth: CGFloat = 200
 
     var body: some View {
         HStack {
             Text(device.displayName)
                 .secondaryDisplayText()
-                .frame(width: nameWidth, alignment: .leading)
+                .help(device.displayName)
                 .lineLimit(1)
             Spacer()
             if let plistDevice = device.plistDevice, device.hasPlistBattery {
@@ -45,9 +44,11 @@ struct BluetoothMenuBlockView: View {
     @EnvironmentObject var ui: UIStore
 
     var body: some View {
-        VStack(spacing: 8) {
-            Text("bluetooth".localized())
-                .menuSection()
+        MenuCard(component: .Bluetooth) {
+            Text(String(bluetoothStore.devices.count))
+                .font(.system(size: 23, weight: .semibold))
+                .frame(maxWidth: .infinity, alignment: .leading).padding(.top, 6)
+        } details: {
             if bluetoothStore.devices.count == 0 {
                 Text("ui.empty".localized())
                     .placeholder()
@@ -57,8 +58,6 @@ struct BluetoothMenuBlockView: View {
                 BluetoothRowView(device: $0)
             }
         }
-        .padding(.top, 2)
-        .liquidGlassBlockWithPreference()
         .onAppear { if ui.menuOpened { bluetoothStore.fetch() } }
         .onChange(of: ui.menuOpened) { if $0 { bluetoothStore.fetch() } }
     }

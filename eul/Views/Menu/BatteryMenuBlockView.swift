@@ -1,96 +1,47 @@
-//
-//  BatteryMenuBlockView.swift
-//  eul
-//
-//  Created by Gao Sun on 2020/9/20.
-//  Copyright © 2020 Gao Sun. All rights reserved.
-//
-
 import SharedLibrary
 import SwiftUI
 
 struct BatteryMenuBlockView: View {
-    @EnvironmentObject var batteryStore: BatteryStore
-    var io: Info.Battery {
-        batteryStore.io
-    }
+    @EnvironmentObject private var battery: BatteryStore
 
     var body: some View {
-        if !batteryStore.charge.isFinite {
-            MiniSectionView(title: "battery", value: "--").liquidGlassBlockWithPreference()
-        } else {
-            details
-        }
-    }
-
-    private var details: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            HStack {
-                Text("battery".localized())
-                    .menuSection()
-                Spacer()
+        let io = battery.io
+        let health = battery.health.isFinite ? battery.health.percentageString : "N/A"
+        MenuCard(component: .Battery) {
+            VStack(alignment: .leading, spacing: 4) {
+                HStack(spacing: 5) {
+                    Text(battery.charge.isFinite ? battery.charge.percentageString : "—")
+                        .font(.system(size: 23, weight: .semibold))
+                    Spacer()
+                    if battery.charge.isFinite {
+                        BatteryIconView(size: 22, isCharging: io.isCharging, charge: battery.charge, acPowered: battery.acPowered)
+                    }
+                }.frame(height: 27)
+                let status = "\(io.powerSource.description) · \("battery.health".localized()) \(health)"
+                Text(status).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.8).frame(height: 15).help(status)
+            }.font(.system(size: 11)).padding(.top, 8)
+        } details: {
+            if battery.charge.isFinite {
+                MenuDetail(title: "battery.power_source".localized(), value: io.powerSource.description)
+                MenuDetail(title: "battery.is_charging".localized(), value: "menu.\(io.isCharging ? "yes" : "no")".localized())
                 if io.isCharging && io.timeToFullCharge >= 0 {
-                    Text(io.timeToFullCharge.readableTimeInMin)
-                        .displayText()
-                    Text("battery.to_full_charge".localized())
-                        .miniSection()
-                        .padding(.trailing, 4)
+                    MenuDetail(title: "battery.to_full_charge".localized(), value: io.timeToFullCharge.readableTimeInMin)
+                } else if io.powerSource == .battery && !io.isCharging && !io.isCharged && io.timeToEmpty >= 0 {
+                    MenuDetail(title: "battery.to_empty".localized(), value: io.timeToEmpty.readableTimeInMin)
                 }
-                if !io.isCharging && !io.isCharged && io.timeToEmpty >= 0 {
-                    Text(io.timeToEmpty.readableTimeInMin)
-                        .displayText()
-                    Text("battery.to_empty".localized())
-                        .miniSection()
-                        .padding(.trailing, 4)
-                }
-                BatteryIconView(
-                    size: 15,
-                    isCharging: batteryStore.io.isCharging,
-                    charge: batteryStore.charge,
-                    acPowered: batteryStore.acPowered
-                )
-                Text(batteryStore.charge.percentageString)
-                    .displayText()
-            }
-            HStack {
-                Text("battery.health".localized())
-                    .miniSection()
-                Text(batteryStore.designCapacity > 0 && batteryStore.maxCapacity > 0 ? batteryStore.health.percentageString : "N/A")
-                    .displayText()
-                if batteryStore.maxCapacity > 0 {
-                    Spacer()
-                    Text("battery.max_capacity".localized())
-                        .miniSection()
-                    Text("\(batteryStore.maxCapacity.description) mAh")
-                        .displayText()
-                }
-                if batteryStore.designCapacity > 0 {
-                    Spacer()
-                    Text("battery.design_capacity".localized())
-                        .miniSection()
-                    Text("\(batteryStore.designCapacity.description) mAh")
-                        .displayText()
-                }
-            }
-            .padding(.top, 4)
-            SeparatorView()
-            HStack {
-                MiniSectionView(title: "battery.power_source".localized(), value: io.powerSource.description)
-                Spacer()
-                MiniSectionView(
-                    title: "battery.is_charging".localized(),
-                    value: "menu.\(io.isCharging ? "yes" : "no")".localized()
-                )
-                Spacer()
-                MiniSectionView(title: "battery.cycle_count".localized(), value: batteryStore.cycleCount.description)
-                Spacer()
-                MiniSectionView(title: "battery.condition".localized(), value: io.condition.description)
                 if io.powerSource == .battery {
-                    Spacer()
-                    MiniSectionView(title: "battery.time_remaining".localized(), value: batteryStore.timeRemaining)
+                    MenuDetail(title: "battery.time_remaining".localized(), value: battery.timeRemaining)
                 }
-            }
+                MenuDetail(title: "battery.health".localized(), value: health)
+                if battery.maxCapacity > 0 {
+                    MenuDetail(title: "battery.max_capacity".localized(), value: "\(battery.maxCapacity) mAh")
+                }
+                if battery.designCapacity > 0 {
+                    MenuDetail(title: "battery.design_capacity".localized(), value: "\(battery.designCapacity) mAh")
+                }
+                MenuDetail(title: "battery.cycle_count".localized(), value: battery.cycleCount.description)
+                MenuDetail(title: "battery.condition".localized(), value: io.condition.description)
+            } else { Text("N/A") }
         }
-        .liquidGlassBlockWithPreference()
     }
 }

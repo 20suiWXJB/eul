@@ -38,6 +38,6 @@ public struct MemoryEntry: SharedWidgetEntry {
     }
 
     public var usageString: String {
-        isValid ? String(format: "%.0f%%", usedPercentage) : "N/A"
+        !outdated && total > 0 ? String(format: "%.0f%%", usedPercentage) : "N/A"
     }
 }

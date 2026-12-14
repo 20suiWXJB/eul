@@ -24,7 +24,6 @@ class StatusBarItem: NSObject {
     private var statusView: NSHostingView<AnyView>?
     private var menuHostingView: NSHostingView<AnyView>?
     private var panel: StatusBarMenuPanel?
-    private var panelContentView: LiquidGlassPanelView?
     private var lastMenuSize: NSSize?
     private var menuUnload: Timer?
     private var shouldCloseObserver: NSObjectProtocol?
@@ -66,7 +65,6 @@ class StatusBarItem: NSObject {
         }
 
         lastMenuSize = newSize
-        if SharedStore.ui.menuWidth != newSize.width { SharedStore.ui.menuWidth = newSize.width }
 
         DispatchQueue.main.async { [weak self] in
             self?.applyMenuSize(newSize)
@@ -133,26 +131,22 @@ class StatusBarItem: NSObject {
         if config.menuBuilder != nil {
             let hosting = StatusBarMenuHostingView(rootView: AnyView(EmptyView()))
             hosting.translatesAutoresizingMaskIntoConstraints = true
-            hosting.setFrameSize(NSSize(width: 340, height: 520))
+            if #available(macOS 13.0, *) { hosting.sizingOptions = [] }
             menuHostingView = hosting
 
-            let contentView = LiquidGlassPanelView(hostingView: hosting)
-            panelContentView = contentView
-
             let panel = StatusBarMenuPanel(
-                contentRect: NSRect(x: 0, y: 0, width: 340, height: 520),
+                contentRect: NSRect(x: 0, y: 0, width: preferenceStore.panel.density.width, height: 520),
                 styleMask: [.borderless],
                 backing: .buffered,
                 defer: false
             )
             panel.isOpaque = false
             panel.backgroundColor = .clear
-            panel.hasShadow = true
             panel.level = .popUpMenu
             panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .ignoresCycle]
             panel.isReleasedWhenClosed = false
             panel.hidesOnDeactivate = false
-            panel.contentView = contentView
+            panel.installMenu(hosting)
             panel.onCancel = { [weak self] in
                 self?.closePanel()
             }
@@ -200,20 +194,8 @@ class StatusBarItem: NSObject {
         }
     }
 
-    private var preferredMenuSize: NSSize {
-        if let size = lastMenuSize {
-            return size
-        }
-
-        if let hosting = menuHostingView {
-            hosting.layoutSubtreeIfNeeded()
-            let fitting = hosting.fittingSize
-            if fitting.width > 100, fitting.height > 100 {
-                return NSSize(width: ceil(fitting.width), height: ceil(fitting.height))
-            }
-        }
-
-        return NSSize(width: 340, height: 520)
+    private var animated: Bool {
+        preferenceStore.panel.motion && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
     }
 
     private func showPanel() {
@@ -224,17 +206,18 @@ class StatusBarItem: NSObject {
         } else {
             menuHostingView?.rootView = menuBuilder(onMenuSizeChange)
         }
-        let size = preferredMenuSize
+        let size = NSSize(width: preferenceStore.panel.density.width, height: lastMenuSize?.height ?? 520)
         applyMenuSize(size)
-        positionPanel(size: size)
 
-        panel.alphaValue = 0
+        panel.alphaValue = animated ? 0 : 1
         NSApp.activate(ignoringOtherApps: true)
         panel.makeKeyAndOrderFront(nil)
 
-        NSAnimationContext.runAnimationGroup { context in
-            context.duration = 0.12
-            panel.animator().alphaValue = 1
+        if animated {
+            NSAnimationContext.runAnimationGroup { context in
+                context.duration = 0.18
+                panel.animator().alphaValue = 1
+            }
         }
 
         SharedStore.ui.menuOpened = true
@@ -242,12 +225,21 @@ class StatusBarItem: NSObject {
     }
 
     private func closePanel() {
-        guard let panel, panel.isVisible else {
+        guard let panel, panel.isVisible, SharedStore.ui.menuOpened else {
             return
         }
 
         removeEventMonitors()
-        panel.orderOut(nil)
+        if animated {
+            NSAnimationContext.runAnimationGroup { context in
+                context.duration = 0.12
+                panel.animator().alphaValue = 0
+            } completionHandler: {
+                if !SharedStore.ui.menuOpened { panel.orderOut(nil) }
+            }
+        } else {
+            panel.orderOut(nil)
+        }
         lastCloseTime = Date()
         SharedStore.ui.menuOpened = false
         // Stop menu sampling immediately, but reuse the view on a quick reopen.
@@ -262,16 +254,6 @@ class StatusBarItem: NSObject {
             return
         }
 
-        panel?.setContentSize(size)
-        panelContentView?.frame = NSRect(origin: .zero, size: size)
-        panelContentView?.layoutSubtreeIfNeeded()
-
-        if panel?.isVisible == true {
-            positionPanel(size: size)
-        }
-    }
-
-    private func positionPanel(size: NSSize) {
         guard let panel, let button = item.button, let buttonWindow = button.window else {
             return
         }
@@ -280,9 +262,9 @@ class StatusBarItem: NSObject {
         let visibleFrame = screen?.visibleFrame ?? NSRect(x: 0, y: 0, width: 1440, height: 900)
         let buttonFrame = buttonWindow.convertToScreen(button.convert(button.bounds, to: nil))
 
-        let gap: CGFloat = 6
+        let gap = StatusBarMenuPanel.menuGap
         let width = min(size.width, visibleFrame.width - 16)
-        let height = min(size.height, visibleFrame.height - 16)
+        let height = min(size.height, floor(visibleFrame.height * 0.85))
 
         var x = buttonFrame.midX - width / 2
         x = min(max(x, visibleFrame.minX + 8), visibleFrame.maxX - width - 8)
@@ -291,7 +273,7 @@ class StatusBarItem: NSObject {
         var y = top - height
         y = max(y, visibleFrame.minY + 8)
 
-        panel.setFrame(NSRect(x: x, y: y, width: width, height: height), display: true)
+        panel.setMenuFrame(NSRect(x: x, y: y, width: width, height: height))
     }
 
     private func installEventMonitors() {
@@ -341,6 +323,10 @@ class StatusBarItem: NSObject {
             }
 
             if event.window === panel {
+                if !panel.containsMenuPoint(event.locationInWindow) {
+                    closePanel()
+                    return nil
+                }
                 return event
             }
 

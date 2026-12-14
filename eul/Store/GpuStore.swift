@@ -50,7 +50,7 @@ class GpuStore: ObservableObject {
             let usages = devices.compactMap { gpu in stats.first { $0.matches(gpu) }?.usagePercentage }
             if !usages.isEmpty {
                 let average = Double(usages.reduce(0, +)) / Double(usages.count)
-                points = Array((points + [average]).suffix(LineChart.defaultMaxPointCount))
+                points = Array((points + [average]).suffix(PanelPreferences.tracePointCount))
             }
         }
         guard devices != gpus || stats != gpuStatistics || points != usageHistory else { return }

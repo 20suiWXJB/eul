@@ -1,85 +1,60 @@
-//
-//  MemoryMenuBlockView.swift
-//  eul
-//
-//  Created by Gao Sun on 2020/9/20.
-//  Copyright © 2020 Gao Sun. All rights reserved.
-//
-
 import SharedLibrary
 import SwiftUI
 
 struct MemoryMenuBlockView: View {
-    @EnvironmentObject var preferenceStore: PreferenceStore
-    @EnvironmentObject var memoryStore: MemoryStore
-    @EnvironmentObject var memoryTopStore: TopStore
+    @EnvironmentObject private var preference: PreferenceStore
+    @EnvironmentObject private var memory: MemoryStore
+    @EnvironmentObject private var top: TopStore
+    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text("memory".localized())
-                .menuSection()
-            HStack {
-                ProgressBarView(
-                    width: 130,
-                    percentage: CGFloat(memoryStore.usedPercentage),
-                    showText: false
-                )
-                Spacer()
-                Text("memory.usage".localized())
-                    .miniSection()
-                Text(memoryStore.usedString)
-                    .displayText()
-                Text("memory.free".localized())
-                    .miniSection()
-                Text(memoryStore.freeString)
-                    .displayText()
-            }
-            SeparatorView()
-            HStack {
-                MiniSectionView(title: "memory.cached_files", value: memoryStore.amountString(memoryStore.cachedFiles))
-                Spacer()
-                MiniSectionView(title: "memory.app", value: memoryStore.amountString(memoryStore.appMemory))
-                Spacer()
-                MiniSectionView(title: "memory.wired", value: memoryStore.amountString(memoryStore.wired))
-                Spacer()
-                MiniSectionView(title: "memory.compressed", value: memoryStore.amountString(memoryStore.compressed))
-                memoryStore.temp.map { temp in
-                    Group {
-                        Spacer()
-                        MiniSectionView(title: "memory.temp", value: SmcControl.shared.formatTemp(temp))
-                    }
-                }
-            }
-            if preferenceStore.showRAMTopActivities {
-                SeparatorView()
-                VStack(spacing: 8) {
-                    if !memoryTopStore.ramDataAvailable {
-                        Spacer()
-                        Text("cpu.waiting_status_report".localized())
-                            .secondaryDisplayText()
-                            .frame(maxWidth: .infinity, alignment: .center)
-                        Spacer()
-                    } else {
-                        ForEach(memoryTopStore.ramTopProcesses) { process in
-                            ProcessRowView(section: "cpu", process: process) {
-                                AnyView(
-                                    HStack {
-                                        Text("\(ByteUnit(megaBytes: process.usageAmount).readable)")
-                                            .displayText()
-                                            .frame(alignment: .trailing)
-                                        Text(process.value.toFixed(1) + "%")
-                                            .displayText()
-                                            .frame(width: 35, alignment: .trailing)
-                                    }
-                                )
-                            }
+        MenuCard(component: .Memory, temperature: memory.temp.map { SmcControl.shared.formatTemp($0) }) {
+            summary
+        } details: {
+            MenuDetail(title: "memory.cached_files".localized(), value: memory.amountString(memory.cachedFiles))
+            if preference.showRAMTopActivities {
+                Divider()
+                ProcessRanking(component: .Memory, count: top.ramTopProcesses.count) {
+                    ForEach(top.ramTopProcesses) { process in
+                        ProcessRowView(process: process) {
+                            Text(process.value.toFixed(1) + "%")
+                            Text(ByteUnit(megaBytes: process.usageAmount).readable).frame(width: 64, alignment: .trailing)
                         }
                     }
                 }
-                .frame(minWidth: 311)
-                .frame(height: 102)
             }
         }
-        .liquidGlassBlockWithPreference()
+    }
+
+    private var summary: some View {
+        let segments = [("memory.app", memory.appMemory, EulMenuComponent.Memory.accent(scheme)),
+                        ("memory.wired", memory.wired, EulMenuComponent.CPU.accent(scheme)),
+                        ("memory.compressed", memory.compressed, EulMenuComponent.GPU.accent(scheme))]
+        let used = memory.usedString.components(separatedBy: " ")
+        return VStack(spacing: 9) {
+            HStack(alignment: .firstTextBaseline, spacing: 3) {
+                Text(used[0]).font(.system(size: 24, weight: .semibold))
+                if used.count > 1 { Text(used[1]).font(.system(size: 14, weight: .medium)) }
+                Spacer()
+                Text("\("memory.free".localized()) \(memory.freeString)").font(.system(size: 12)).foregroundStyle(.secondary)
+            }.frame(height: 28).lineLimit(1).minimumScaleFactor(0.8)
+            GeometryReader { geo in
+                HStack(spacing: 2) {
+                    ForEach(segments, id: \.0) { part in
+                        part.2.frame(width: memory.total > 0 ? max(0, geo.size.width - 4) * min(1, max(0, part.1 / memory.total)) : 0)
+                    }
+                }
+            }.frame(height: 7).background(.primary.opacity(0.13)).clipShape(Capsule())
+            HStack(spacing: 3) {
+                ForEach(segments, id: \.0) { part in
+                    let label = "\(part.0.localized()) \(memory.amountString(part.1))"
+                    HStack(spacing: 4) {
+                        Circle().fill(part.2).frame(width: 6, height: 6)
+                        Text(label).font(.system(size: 11)).lineLimit(1).minimumScaleFactor(0.8).help(label)
+                    }
+                    if part.0 != segments.last?.0 { Spacer(minLength: 0) }
+                }
+            }
+        }.padding(.top, 6)
     }
 }

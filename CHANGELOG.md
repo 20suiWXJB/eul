@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.6.8 — 2026-12-14
+
+- Rebuild the menu with a fixed toolbar, scrollable sections, expandable details and collapsible process rankings. Use native Liquid Glass on macOS 26+, a blur on earlier systems and an opaque background when Reduce Transparency is enabled.
+- Replace the rectangular window shadow with a shadow that follows the panel's rounded corners, removing the outlines at the bottom corners.
+- Set panel density independently of the status bar layout. Adjust contrast and motion, and retain existing preferences when upgrading.
+- Keep collecting data for desktop widgets when a configuration query fails or temporarily omits a widget. Show the sample time after 60 seconds and mark readings as expired after five minutes.
+- Check that the app and all four widget extensions have matching versions when packaging the DMG.
+
+This release includes the previously unpublished 1.6.7 changes. Requires macOS 12.0 or later. The universal DMG uses ad-hoc signing and is not notarized.
+
 ## 1.6.6 — 2026-12-14
 
 - Sample hardware on demand in the background, keeping CPU and GPU chart history and the selected 1/3/5-second update interval. Refresh disk and battery data on relevant system events.

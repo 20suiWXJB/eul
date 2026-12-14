@@ -28,41 +28,30 @@ extension Preference {
 
         var body: some View {
             VStack(alignment: .leading, spacing: 12) {
-                Group {
-                    Toggle(isOn: $preference.showCPUTopActivities) {
-                        Text("menu.show_cpu_top_activities".localized())
-                            .inlineSection()
-                    }
-                    Toggle(isOn: $preference.showRAMTopActivities) {
-                        Text("menu.show_ram_top_activities".localized())
-                            .inlineSection()
-                    }
-                    Toggle(isOn: $preference.showNetworkTopActivities) {
-                        Text("menu.show_network_top_activities".localized())
-                            .inlineSection()
-                    }
+                SettingRow(title: "menu.show_cpu_top_activities".localized()) {
+                    Toggle("menu.show_cpu_top_activities".localized(), isOn: $preference.showCPUTopActivities)
                 }
-                .fixedSize()
-                HStack(spacing: 12) {
+                SettingRow(title: "menu.show_ram_top_activities".localized()) {
+                    Toggle("menu.show_ram_top_activities".localized(), isOn: $preference.showRAMTopActivities)
+                }
+                SettingRow(title: "menu.show_network_top_activities".localized()) {
+                    Toggle("menu.show_network_top_activities".localized(), isOn: $preference.showNetworkTopActivities)
+                }
+                SettingRow(title: "cpu_display_mode".localized()) {
                     Picker("cpu_display_mode".localized(), selection: $preference.cpuMenuDisplay) {
-                        ForEach(Preference.CpuMenuDisplay.allCases, id: \.self) {
-                            Text($0.description)
-                                .tag($0)
-                        }
+                        ForEach(Preference.CpuMenuDisplay.allCases) { Text($0.description).tag($0) }
                     }
-                    .frame(width: 250)
                 }
-                .fixedSize()
+                Divider()
                 HStack(alignment: .top, spacing: 20) {
                     VStack(alignment: .leading, spacing: 8) {
                         HStack {
-                            Text("ui.menu_view".localized())
+                            Text("Dropdown panel".localized())
                                 .subsection()
                             Text("component.drag_to_reorder".localized())
                                 .subsection()
                                 .foregroundColor(Color.gray)
                         }
-                        .fixedSize()
                         VStack(spacing: 4) {
                             if componentsStore.activeComponents.isEmpty {
                                 HStack {
@@ -74,9 +63,9 @@ extension Preference {
                             }
                             ForEach(Array(componentsStore.activeComponents.enumerated()), id: \.element) { offset, element in
                                 HStack(spacing: 8) {
-                                    Image(element.rawValue)
-                                        .resizable()
-                                        .frame(width: 12, height: 12)
+                                    Image(systemName: element.symbol)
+                                        .resizable().scaledToFit()
+                                        .frame(width: 14, height: 14)
                                     Text(element.localizedDescription)
                                         .normal()
                                         .fixedSize()
@@ -107,7 +96,7 @@ extension Preference {
                                 .padding(.vertical, 8)
                                 .padding(.horizontal, 12)
                                 .background(Color.controlBackground)
-                                .cornerRadius(4)
+                                .cornerRadius(8)
                                 .offset(y: self.dragging == element ? self.offsetHeight : 0)
                                 .zIndex(self.dragging == element ? 1 : 0)
                                 .contentShape(Rectangle())
@@ -115,9 +104,10 @@ extension Preference {
                                     .updating(self.$offsetHeight, body: { value, state, _ in
                                         state = value.translation.height
 
+                                        guard self.frames.indices.contains(offset) else { return }
                                         let currentFrame = self.frames[offset]
 
-                                        if state > 0, offset < self.componentsStore.activeComponents.count - 1 {
+                                        if state > 0, offset < self.componentsStore.activeComponents.count - 1, self.frames.indices.contains(offset + 1) {
                                             let nextFrame = self.frames[offset + 1]
 
                                             if currentFrame.maxY + state > (nextFrame.minY + nextFrame.maxY) / 2 {
@@ -151,12 +141,12 @@ extension Preference {
                         }
                         .padding(8)
                         .background(
-                            RoundedRectangle(cornerRadius: 4, style: .continuous)
+                            RoundedRectangle(cornerRadius: 12, style: .continuous)
                                 .stroke(Color.border, lineWidth: 1)
                         )
                         .clipped()
                         .coordinateSpace(name: coordinateSpace)
-                        .frame(maxWidth: 180)
+                        .frame(maxWidth: .infinity)
                     }
                     if componentsStore.availableComponents.count > 0 {
                         VStack(alignment: .leading, spacing: 8) {
@@ -171,9 +161,9 @@ extension Preference {
                             VStack(spacing: 4) {
                                 ForEach(Array(componentsStore.availableComponents.enumerated()), id: \.element) { offset, element in
                                     HStack(spacing: 8) {
-                                        Image(element.rawValue)
-                                            .resizable()
-                                            .frame(width: 12, height: 12)
+                                        Image(systemName: element.symbol)
+                                            .resizable().scaledToFit()
+                                            .frame(width: 14, height: 14)
                                         Text(element.localizedDescription)
                                             .normal()
                                             .fixedSize()
@@ -182,7 +172,7 @@ extension Preference {
                                     .padding(.vertical, 8)
                                     .padding(.horizontal, 12)
                                     .background(Color.controlBackground)
-                                    .cornerRadius(4)
+                                    .cornerRadius(8)
                                     .contentShape(Rectangle())
                                     .onTapGesture {
                                         withAnimation(.fast) {
@@ -193,18 +183,17 @@ extension Preference {
                             }
                             .padding(8)
                             .background(
-                                RoundedRectangle(cornerRadius: 4, style: .continuous)
+                                RoundedRectangle(cornerRadius: 12, style: .continuous)
                                     .stroke(Color.border, lineWidth: 1)
                             )
                             .clipped()
-                            .frame(maxWidth: 180)
+                            .frame(maxWidth: .infinity)
                         }
                     }
                 }
             }
-            .padding(.vertical, 8)
             .onPreferenceChange(FramePreferenceKey.self, perform: { value in
-                for data in value {
+                for data in value where frames.indices.contains(data.index) {
                     self.frames[data.index] = data.frame
                 }
             })

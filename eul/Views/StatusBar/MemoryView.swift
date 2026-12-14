@@ -42,9 +42,9 @@ struct MemoryView: View {
     var body: some View {
         HStack(spacing: 6) {
             if config.showIcon {
-                Image("Memory")
-                    .resizable()
-                    .frame(width: 13, height: 13)
+                Image(systemName: EulMenuComponent.Memory.symbol)
+                    .font(.system(size: 13, weight: .medium))
+                    .accessibilityLabel(EulMenuComponent.Memory.localizedDescription)
             }
             if config.showGraph {
                 LineChart(points: memoryStore.usageHistory)

@@ -40,9 +40,9 @@ struct DiskView: View {
     var body: some View {
         HStack(spacing: 6) {
             if config.showIcon {
-                Image("Disk")
-                    .resizable()
-                    .frame(width: 13, height: 13)
+                Image(systemName: EulMenuComponent.Disk.symbol)
+                    .font(.system(size: 13, weight: .medium))
+                    .accessibilityLabel(EulMenuComponent.Disk.localizedDescription)
             }
             if textStore.showComponents {
                 StatusBarTextView(texts: texts)

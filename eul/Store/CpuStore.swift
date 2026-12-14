@@ -54,7 +54,7 @@ class CpuStore: ObservableObject {
     }
 
     func update(_ usage: (system: Double, user: Double, idle: Double, nice: Double), load: [Double]?, temp: Double?, history: Bool) {
-        let points = history ? Array((usageHistory + [usage.system + usage.user]).suffix(LineChart.defaultMaxPointCount)) : []
+        let points = history ? Array((usageHistory + [usage.system + usage.user]).suffix(PanelPreferences.tracePointCount)) : []
         if (usageCPU.map { $0 != usage } ?? true) || load != loadAverage || temp != self.temp || points != usageHistory {
             objectWillChange.send()
             usageCPU = usage

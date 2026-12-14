@@ -12,6 +12,7 @@ import uuid
 
 root = Path(__file__).resolve().parents[1]
 sources = [
+    "eul/Schema/PanelPreferences.swift",
     "SharedLibrary/Schema/SmcStruct.swift",
     "SharedLibrary/Schema/SharedEntry.swift",
     "SharedLibrary/Schema/SharedWidgetEntry.swift",

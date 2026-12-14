@@ -16,12 +16,8 @@ extension Preference {
 
         var body: some View {
             VStack(alignment: .leading, spacing: 4) {
-                HStack(spacing: 12) {
-                    Toggle(isOn: $componentsStore.showComponents) {
-                        Text("component.show_text".localized())
-                            .inlineSection()
-                    }
-                    Spacer()
+                SettingRow(title: "component.show_text".localized()) {
+                    Toggle("component.show_text".localized(), isOn: $componentsStore.showComponents)
                 }
                 HorizontalOrganizingView(componentsStore: componentsStore) { component in
                     HStack {
@@ -46,52 +42,29 @@ extension Preference {
 
         var body: some View {
             SectionView(title: component.localizedDescription) {
-                VStack(alignment: .leading, spacing: 20) {
-                    HStack(spacing: 12) {
-                        Toggle(isOn: config.showIcon) {
-                            Text("component.show_icon".localized())
-                                .inlineSection()
+                VStack(alignment: .leading, spacing: 12) {
+                    SettingRow(title: "component.show_icon".localized()) {
+                        Toggle("component.show_icon".localized(), isOn: config.showIcon)
+                    }
+                    if component.isGraphAvailable {
+                        SettingRow(title: "component.show_graph".localized()) {
+                            Toggle("component.show_graph".localized(), isOn: config.showGraph)
                         }
-                        if config.wrappedValue.component.isGraphAvailable {
-                            Toggle(isOn: config.showGraph) {
-                                Text("component.show_graph".localized())
-                                    .inlineSection()
-                            }
+                    }
+                    if component.isDiskSelectionAvailable, let disks = diskStore.list?.disks {
+                        SettingRow(title: "disk.select".localized()) {
+                            Picker("disk.select".localized(), selection: config.diskSelection) {
+                                Text("disk.all".localized()).tag("")
+                                ForEach(disks) { Text($0.name).tag($0.id) }
+                            }.frame(maxWidth: 250, alignment: .trailing)
                         }
-                        if
-                            config.wrappedValue.component.isDiskSelectionAvailable,
-                            let disks = diskStore.list?.disks
-                        {
-                            Picker(
-                                "disk.select".localized(),
-                                selection: config.diskSelection
-                            ) {
-                                Text("disk.all".localized())
-                                    .inlineSection()
-                                    .tag("")
-                                ForEach(disks) {
-                                    Text($0.name)
-                                        .inlineSection()
-                                }
-                            }
-                            .frame(width: 200)
-                        }
-                        if
-                            config.wrappedValue.component.isNetworkInterfaceSelectionAvailable
-                        {
-                            Picker(
-                                "network.port.select".localized(),
-                                selection: config.networkPortSelection
-                            ) {
-                                Text(networkStore.autoPortDesscription)
-                                    .inlineSection()
-                                    .tag("")
-                                ForEach(networkStore.ports) {
-                                    Text($0.description)
-                                        .inlineSection()
-                                }
-                            }
-                            .fixedSize()
+                    }
+                    if component.isNetworkInterfaceSelectionAvailable {
+                        SettingRow(title: "network.port.select".localized()) {
+                            Picker("network.port.select".localized(), selection: config.networkPortSelection) {
+                                Text(networkStore.autoPortDesscription).tag("")
+                                ForEach(networkStore.ports) { Text($0.description).tag($0.id) }
+                            }.frame(maxWidth: 250, alignment: .trailing)
                         }
                     }
                     if component == .CPU {

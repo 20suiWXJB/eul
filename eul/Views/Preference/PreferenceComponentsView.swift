@@ -14,12 +14,8 @@ extension Preference {
 
         var body: some View {
             VStack(alignment: .leading, spacing: 4) {
-                HStack(spacing: 12) {
-                    Toggle(isOn: $componentsStore.showComponents) {
-                        Text("ui.show_components_in_status_bar".localized())
-                            .inlineSection()
-                    }
-                    Spacer()
+                SettingRow(title: "ui.show_components_in_status_bar".localized()) {
+                    Toggle("ui.show_components_in_status_bar".localized(), isOn: $componentsStore.showComponents)
                 }
                 if componentsStore.showComponents {
                     HorizontalOrganizingView(
@@ -27,9 +23,9 @@ extension Preference {
                         title: "component.status_bar"
                     ) { component in
                         HStack {
-                            Image(component.rawValue)
-                                .resizable()
-                                .frame(width: 12, height: 12)
+                            if let module = EulMenuComponent(rawValue: component.rawValue) {
+                                Image(systemName: module.symbol).frame(width: 14, height: 14)
+                            }
                             Text(component.localizedDescription)
                                 .normal()
                         }

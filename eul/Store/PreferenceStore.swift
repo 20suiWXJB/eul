@@ -66,13 +66,10 @@ class PreferenceStore: ObservableObject {
     @Published private(set) var updateStatus = UpdateStatus.idle
     private var updateRequest: AnyCancellable?
     @Published var appearanceMode = Preference.appearance.auto
-    static let defaultLiquidGlassIntensity = 0.8
-    static let liquidGlassIntensityRange = 0.2...1.0
-    @Published var liquidGlassIntensity: Double = PreferenceStore.defaultLiquidGlassIntensity
-    @Published var liquidGlassStyle = LiquidGlassStyle.defaultForCurrentOS
+    @Published var panel = PanelPreferences()
 
     var json: JSON {
-        JSON([
+        let settings: [String: Any] = [
             "temperatureUnit": temperatureUnit.rawValue,
             "language": language,
             "textDisplay": textDisplay.rawValue,
@@ -88,9 +85,8 @@ class PreferenceStore: ObservableObject {
             "appearance": appearanceMode.rawValue,
             "upgradeMethod": upgradeMethod.rawValue,
             "showStatusBarUnit": showStatusBarUnit,
-            "liquidGlassIntensity": liquidGlassIntensity,
-            "liquidGlassStyle": liquidGlassStyle.rawValue,
-        ])
+        ]
+        return JSON(settings.merging(panel.dictionary) { _, value in value })
     }
 
     init() {
@@ -124,10 +120,6 @@ class PreferenceStore: ObservableObject {
             .replaceError(with: .failed)
             .receive(on: DispatchQueue.main)
             .sink { [weak self] in self?.updateStatus = $0 }
-    }
-
-    static func clampLiquidGlassIntensity(_ value: Double) -> Double {
-        min(max(value, liquidGlassIntensityRange.lowerBound), liquidGlassIntensityRange.upperBound)
     }
 
     func loadFromDefaults() {
@@ -182,17 +174,7 @@ class PreferenceStore: ObservableObject {
                 if let value = data["showStatusBarUnit"].bool {
                     showStatusBarUnit = value
                 }
-                if let value = data["liquidGlassIntensity"].double {
-                    liquidGlassIntensity = Self.clampLiquidGlassIntensity(value)
-                } else if let legacyOpacity = data["liquidGlassOpacity"].double {
-                    // The previous setting was inverted: 0 was the strongest
-                    // glass and 1 was the weakest. Also keep migrated settings
-                    // at or above a visible baseline.
-                    liquidGlassIntensity = Self.clampLiquidGlassIntensity(max(1 - legacyOpacity, 0.6))
-                }
-                if let raw = data["liquidGlassStyle"].string, let value = LiquidGlassStyle(rawValue: raw) {
-                    liquidGlassStyle = value
-                }
+                panel = PanelPreferences(data.dictionaryObject ?? [:])
             } catch {
                 print("Unable to get preference data from user defaults")
             }

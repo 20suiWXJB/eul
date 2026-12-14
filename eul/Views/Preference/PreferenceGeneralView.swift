@@ -1,95 +1,81 @@
-//
-//  PreferenceGeneralView.swift
-//  eul
-//
-//  Created by Gao Sun on 2020/9/12.
-//  Copyright © 2020 Gao Sun. All rights reserved.
-//
-
 import LaunchAtLogin
 import SharedLibrary
 import SwiftUI
-import SwiftyJSON
 
 extension Preference {
     struct GeneralView: View {
-        @ObservedObject var launchAtLogin = LaunchAtLogin.observable
-        @EnvironmentObject var preference: PreferenceStore
+        @ObservedObject private var launchAtLogin = LaunchAtLogin.observable
+        @EnvironmentObject private var preference: PreferenceStore
 
         var body: some View {
-            VStack(alignment: .leading) {
-                HStack(spacing: 12) {
-                    if let version = preference.version {
-                        Text("eul \("ui.version".localized()) \(version)")
-                            .inlineSection()
-                            .fixedSize()
-                    }
-                    if let url = preference.repoURL {
-                        Button(action: {
-                            NSWorkspace.shared.open(url)
-                        }) {
-                            Text("GitHub")
-                        }
-                        .focusable(false)
-                    }
-                    HStack(spacing: 6) {
-                        if preference.updateStatus == .checking {
-                            ActivityIndicatorView {
-                                $0.style = .spinning
-                                $0.controlSize = .small
-                                $0.startAnimation(nil)
-                            }
-                            Text("ui.checking_update".localized())
-                                .inlineSection()
-                                .foregroundColor(.info)
-                        } else if preference.updateStatus == .failed {
-                            Text("ui.update_failed".localized())
-                                .inlineSection()
-                                .foregroundColor(.info)
-                        } else if preference.updateStatus == .available {
-                            preference.latestReleaseURL.map { url in
-                                Button(action: {
-                                    NSWorkspace.shared.open(url)
-                                }) {
-                                    Text("ui.download".localized())
-                                }
-                                .focusable(false)
-                            }
-                            Text("ui.new_version".localized())
-                                .inlineSection()
-                                .foregroundColor(.info)
-                        } else if preference.updateStatus == .current {
-                            Text("ui.up_to_date".localized())
-                                .inlineSection()
-                                .foregroundColor(.info)
-                        }
-                    }
-                    .fixedSize()
+            SettingGroup {
+                SettingRow(title: "ui.launch_at_login".localized()) {
+                    Toggle("ui.launch_at_login".localized(), isOn: $launchAtLogin.isEnabled)
                 }
-                Picker("ui.upgrade_method".localized(), selection: $preference.upgradeMethod) {
-                    ForEach(PreferenceStore.UpgradeMethod.allCases, id: \.self) {
-                        Text("ui.upgrade_method.\($0)".localized())
-                            .tag($0)
-                    }
+                SettingRow(title: "ui.check_status_item_visibility".localized()) {
+                    Toggle("ui.check_status_item_visibility".localized(), isOn: $preference.checkStatusItemVisibility)
                 }
-                .fixedSize()
-                Text("ui.upgrade_method.\(preference.upgradeMethod.rawValue).description".localized())
-                    .secondaryDisplayText()
-                    .padding(.bottom, 8)
-                Toggle(isOn: $launchAtLogin.isEnabled) {
-                    Text("ui.launch_at_login".localized())
-                        .inlineSection()
+                Divider()
+                SettingRow(title: "language".localized()) {
+                    Picker("language".localized(), selection: $preference.language) {
+                        ForEach(PreferenceStore.availableLanguages, id: \.self) { Text("language.\($0)".localized()).tag($0) }
+                    }.frame(width: 190, alignment: .trailing)
                 }
-                if !Container.isSharedStorageAvailable {
-                    Text("ui.widget.local_debug_unavailable".localized())
-                        .secondaryDisplayText()
-                }
-                Toggle(isOn: $preference.checkStatusItemVisibility) {
-                    Text("ui.check_status_item_visibility".localized())
-                        .inlineSection()
+                SettingRow(title: "temp.temperature".localized()) {
+                    Picker("temp.temperature".localized(), selection: $preference.temperatureUnit) {
+                        ForEach([TemperatureUnit.celius, .fahrenheit], id: \.self) { Text($0.description).tag($0) }
+                    }.pickerStyle(.segmented).frame(width: 190, alignment: .trailing)
                 }
             }
-            .padding(.vertical, 8)
+            SettingGroup {
+                SettingRow(title: "ui.upgrade_method".localized()) {
+                    Picker("ui.upgrade_method".localized(), selection: $preference.upgradeMethod) {
+                        ForEach(PreferenceStore.UpgradeMethod.allCases, id: \.self) {
+                            Text("ui.upgrade_method.\($0)".localized()).tag($0)
+                        }
+                    }.frame(width: 190, alignment: .trailing)
+                }
+                Text("ui.upgrade_method.\(preference.upgradeMethod.rawValue).description".localized())
+                    .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            }
+            if !Container.isSharedStorageAvailable {
+                Text("ui.widget.local_debug_unavailable".localized()).foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    struct AboutView: View {
+        @EnvironmentObject private var preference: PreferenceStore
+
+        var body: some View {
+            SettingGroup {
+                HStack {
+                    Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 64, height: 64)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("eul").font(.title.bold())
+                        Text("\("ui.version".localized()) \(preference.version ?? "?")").foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    if let url = preference.repoURL { Link("GitHub", destination: url) }
+                }
+                Divider()
+                HStack {
+                    switch preference.updateStatus {
+                    case .idle: EmptyView()
+                    case .checking:
+                        ProgressView().controlSize(.small)
+                        Text("ui.checking_update".localized())
+                    case .failed: Text("ui.update_failed".localized())
+                    case .available:
+                        Text("ui.new_version".localized())
+                        if let url = preference.latestReleaseURL { Link("ui.download".localized(), destination: url) }
+                    case .current: Text("ui.up_to_date".localized())
+                    }
+                    Spacer()
+                    Button("Check for updates".localized(), action: preference.checkUpdate)
+                        .disabled(preference.updateStatus == .checking)
+                }
+            }
         }
     }
 }

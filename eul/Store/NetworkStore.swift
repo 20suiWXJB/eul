@@ -11,6 +11,7 @@ import Foundation
 import SharedLibrary
 
 class NetworkStore: ObservableObject {
+    private(set) var history: [NetworkRate] = []
     private var previous: NetworkSample?
     private var active = false
     private var reading = false
@@ -37,6 +38,7 @@ class NetworkStore: ObservableObject {
         previous = nil
         if inSpeed != "--" || outSpeed != "--" {
             objectWillChange.send()
+            history.removeAll()
             inSpeed = "--"
             outSpeed = "--"
         }
@@ -70,13 +72,18 @@ class NetworkStore: ObservableObject {
             previous = sample
             let download = next.map { ByteUnit($0.download).readable + "/s" } ?? "--"
             let upload = next.map { ByteUnit($0.upload).readable + "/s" } ?? "--"
-            if services != ports || active != currentActivePort || download != inSpeed || upload != outSpeed {
+            // Reuse the existing rate sample; never join histories across port changes.
+            let points = next.map { Array((history + [$0]).suffix(22)) } ?? []
+            if services != ports || active != currentActivePort || download != inSpeed || upload != outSpeed ||
+                (SharedStore.ui.menuOpened && points != history)
+            {
                 objectWillChange.send()
                 ports = services
                 currentActivePort = active
                 inSpeed = download
                 outSpeed = upload
             }
+            history = points
             if let next = next {
                 WidgetUpdates.shared.publish(NetworkEntry(inSpeedInByte: next.download, outSpeedInByte: next.upload))
             } else {

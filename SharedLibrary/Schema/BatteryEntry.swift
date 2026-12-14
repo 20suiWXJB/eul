@@ -56,7 +56,7 @@ public struct BatteryEntry: SharedWidgetEntry {
     public var condition = BatteryCondition.good
 
     public var chargeString: String {
-        guard isValid, let charge = charge else {
+        guard !outdated, let charge = charge else {
             return "N/A"
         }
         return charge.percentageString

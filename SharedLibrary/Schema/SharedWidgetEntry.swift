@@ -15,7 +15,6 @@ public protocol SharedWidgetEntry: SharedEntry, TimelineEntry {
     static var sample: Self { get }
 
     var outdated: Bool { get }
-    var isValid: Bool { get }
 
     init(date: Date, outdated: Bool)
     init(outdated: Bool)
@@ -27,11 +26,26 @@ public extension SharedWidgetEntry {
         self.init(date: Date(), outdated: outdated)
     }
 
-    var expirationDate: Date {
-        date.addingTimeInterval(60)
-    }
+    var staleDate: Date { date.addingTimeInterval(60) }
+    var expirationDate: Date { date.addingTimeInterval(300) }
 
-    var isValid: Bool {
-        !outdated && expirationDate > Date()
+    func status(at time: Date) -> WidgetDataStatus {
+        if outdated { return .unavailable }
+        if time >= expirationDate { return .expired }
+        return time >= staleDate ? .stale : .fresh
+    }
+}
+
+public enum WidgetDataStatus {
+    case waiting, unavailable, fresh, stale, expired
+}
+
+// WidgetKit can render future entries in advance. Keep presentation time separate from sample time.
+public struct WidgetSnapshot<Sample: SharedWidgetEntry>: TimelineEntry {
+    public let date: Date
+    public let sample: Sample?
+
+    public var status: WidgetDataStatus {
+        sample?.status(at: date) ?? .waiting
     }
 }

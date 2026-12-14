@@ -47,80 +47,103 @@ final class StatusBarMenuPanel: NSPanel {
         }
         super.keyDown(with: event)
     }
-}
 
-/// Rounded glass surface that owns the SwiftUI menu content.
-///
-/// On macOS 26+ the panel content view is an `NSGlassEffectView`; older
-/// systems use `NSVisualEffectView`. The panel is the only glass surface, so
-/// the SwiftUI content can stay transparent and the system samples the desktop
-/// behind the panel.
-final class LiquidGlassPanelView: NSView {
-    private let backgroundView: NSView
-    private let hostingView: NSView
-    private let cornerRadius: CGFloat = 16
-    private let usesSolidBackground: Bool
+    private let surface = MenuSurface()
+    private var hostingView: NSView?
+    private var solid: Bool?
 
-    init(hostingView: NSView) {
-        self.hostingView = hostingView
-        hostingView.wantsLayer = true
-        hostingView.layer?.backgroundColor = NSColor.clear.cgColor
+    func installMenu(_ host: NSView) {
+        // A borderless window's system shadow can outline the rectangular glass backing.
+        hasShadow = false
+        contentView = surface
+        hostingView = host
+        host.autoresizingMask = [.width, .height]
+        updateSurface()
+        NSWorkspace.shared.notificationCenter.addObserver(self, selector: #selector(updateSurface),
+                                                          name: NSWorkspace.accessibilityDisplayOptionsDidChangeNotification, object: nil)
+    }
 
-        if NSWorkspace.shared.accessibilityDisplayShouldReduceTransparency {
-            usesSolidBackground = true
-            let solid = NSView(frame: .zero)
-            solid.wantsLayer = true
-            solid.layer?.cornerRadius = cornerRadius
-            solid.layer?.cornerCurve = .continuous
-            solid.layer?.masksToBounds = true
-            solid.layer?.backgroundColor = NSColor.windowBackgroundColor.cgColor
-            solid.addSubview(hostingView)
-            backgroundView = solid
+    func setMenuFrame(_ rect: NSRect) {
+        // Do not extend the shadow's hit area over the status bar button.
+        var window = rect.insetBy(dx: -MenuSurface.margin, dy: -MenuSurface.margin)
+        window.size.height -= MenuSurface.margin - Self.menuGap
+        setFrame(window, display: true)
+    }
+
+    static let menuGap: CGFloat = 6
+
+    func containsMenuPoint(_ point: NSPoint) -> Bool {
+        surface.menuBounds.contains(point)
+    }
+
+    @objc private func updateSurface() {
+        let reduce = NSWorkspace.shared.accessibilityDisplayShouldReduceTransparency
+        guard let host = hostingView, solid != reduce else { return }
+        solid = reduce
+        if #available(macOS 26.0, *), let glass = surface.subviews.first as? NSGlassEffectView {
+            glass.contentView = nil
+        }
+        host.removeFromSuperview()
+        surface.subviews.first?.removeFromSuperview()
+        let bounds = surface.menuBounds
+        let radius = MenuSurface.radius
+        host.frame = NSRect(origin: .zero, size: bounds.size)
+
+        let background: NSView
+        if reduce {
+            let box = NSBox(frame: bounds)
+            box.boxType = .custom
+            box.borderWidth = 0
+            box.cornerRadius = radius
+            box.fillColor = .windowBackgroundColor
+            box.contentViewMargins = .zero
+            box.contentView = host
+            background = box
         } else if #available(macOS 26.0, *) {
-            usesSolidBackground = false
-            let glass = NSGlassEffectView(frame: .zero)
+            let glass = NSGlassEffectView(frame: bounds)
             glass.style = .regular
-            glass.cornerRadius = cornerRadius
-            glass.contentView = hostingView
-            backgroundView = glass
+            glass.cornerRadius = radius
+            glass.contentView = host
+            background = glass
         } else {
-            usesSolidBackground = false
-            let effect = NSVisualEffectView(frame: .zero)
+            let effect = NSVisualEffectView(frame: bounds)
             effect.material = .popover
             effect.blendingMode = .behindWindow
             effect.state = .active
-            effect.wantsLayer = true
-            effect.layer?.cornerRadius = cornerRadius
-            effect.layer?.cornerCurve = .continuous
-            effect.layer?.masksToBounds = true
-            effect.addSubview(hostingView)
-            backgroundView = effect
+            effect.addSubview(host)
+            background = effect
         }
+        background.autoresizingMask = [.width, .height]
+        background.wantsLayer = true
+        background.layer?.cornerRadius = radius
+        background.layer?.cornerCurve = .continuous
+        background.layer?.masksToBounds = true
+        surface.addSubview(background)
+    }
+}
 
-        super.init(frame: .zero)
-        wantsLayer = true
-        addSubview(backgroundView)
+private final class MenuSurface: NSView {
+    static let radius: CGFloat = 26
+    static let margin: CGFloat = 24
+
+    var menuBounds: NSRect {
+        var rect = bounds.insetBy(dx: Self.margin, dy: Self.margin)
+        rect.size.height += Self.margin - StatusBarMenuPanel.menuGap
+        return rect
     }
 
-    override func viewDidChangeEffectiveAppearance() {
-        super.viewDidChangeEffectiveAppearance()
-        if usesSolidBackground {
-            backgroundView.layer?.backgroundColor = NSColor.windowBackgroundColor.cgColor
-        }
-    }
-
-    @available(*, unavailable)
-    required init?(coder _: NSCoder) {
-        fatalError("init(coder:) is not supported")
-    }
-
-    override func layout() {
-        super.layout()
-        backgroundView.frame = bounds
-        if #available(macOS 26.0, *), let glass = backgroundView as? NSGlassEffectView {
-            glass.contentView?.frame = glass.bounds
-        } else {
-            hostingView.frame = backgroundView.bounds
-        }
+    override func draw(_: NSRect) {
+        // Draw only outside the glass so the shadow never darkens its backdrop.
+        let outside = NSBezierPath(rect: bounds)
+        outside.append(NSBezierPath(roundedRect: menuBounds, xRadius: Self.radius, yRadius: Self.radius))
+        outside.windingRule = .evenOdd
+        outside.addClip()
+        let shadow = NSShadow()
+        shadow.shadowColor = NSColor.black.withAlphaComponent(0.22)
+        shadow.shadowBlurRadius = 12
+        shadow.shadowOffset = NSSize(width: 0, height: -5)
+        shadow.set()
+        NSColor.black.setFill()
+        NSBezierPath(roundedRect: menuBounds.insetBy(dx: 1, dy: 1), xRadius: Self.radius, yRadius: Self.radius).fill()
     }
 }

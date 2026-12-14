@@ -43,9 +43,9 @@ struct FanView: View {
     var body: some View {
         HStack(spacing: 6) {
             if config.showIcon {
-                Image("Fan")
-                    .resizable()
-                    .frame(width: 13, height: 13)
+                Image(systemName: EulMenuComponent.Fan.symbol)
+                    .font(.system(size: 13, weight: .medium))
+                    .accessibilityLabel(EulMenuComponent.Fan.localizedDescription)
             }
             if textStore.showComponents {
                 StatusBarTextView(texts: texts)

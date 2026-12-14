@@ -36,9 +36,9 @@ struct NetworkView: View {
     var body: some View {
         HStack(spacing: 6) {
             if config.showIcon {
-                Image("Network")
-                    .resizable()
-                    .frame(width: 13, height: 13)
+                Image(systemName: EulMenuComponent.Network.symbol)
+                    .font(.system(size: 13, weight: .medium))
+                    .accessibilityLabel(EulMenuComponent.Network.localizedDescription)
             }
             if textStore.showComponents {
                 StatusBarTextView(texts: texts)

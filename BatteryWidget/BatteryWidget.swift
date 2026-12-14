@@ -32,7 +32,7 @@ struct BatteryWidgetEntryView: View {
     var entry: Provider.Entry
 
     var body: some View {
-        ZStack {
+        WidgetDataView(entry) { entry in
             VStack(spacing: 8) {
                 Spacer()
                 HStack(alignment: .top) {
@@ -50,22 +50,17 @@ struct BatteryWidgetEntryView: View {
                     Spacer()
                 }
                 .padding(.bottom, 24)
-                if entry.isValid {
-                    HStack {
-                        Group {
-                            WidgetSectionView(title: "battery.health".localized(), value: entry.health.percentageString)
-                            WidgetSectionView(title: "battery.cycle".localized(), value: entry.cycleCount.description)
-                            WidgetSectionView(title: "battery.condition".localized(), value: entry.condition.description)
-                        }
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                HStack {
+                    Group {
+                        WidgetSectionView(title: "battery.health".localized(), value: entry.health.percentageString)
+                        WidgetSectionView(title: "battery.cycle".localized(), value: entry.cycleCount.description)
+                        WidgetSectionView(title: "battery.condition".localized(), value: entry.condition.description)
                     }
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 Spacer()
             }
             .padding(16)
-            if !entry.isValid {
-                WidgetNotAvailbleView(text: "widget.not_available".localized())
-            }
         }
     }
 }

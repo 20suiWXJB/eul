@@ -36,7 +36,7 @@ public struct CpuEntry: SharedWidgetEntry {
     public var usageNice: Double?
 
     public var usageString: String {
-        guard isValid, let usageSystem = usageSystem, let usageUser = usageUser else {
+        guard !outdated, let usageSystem = usageSystem, let usageUser = usageUser else {
             return "N/A"
         }
         return String(format: "%.0f%%", usageSystem + usageUser)

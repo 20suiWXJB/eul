@@ -41,6 +41,12 @@ xcodebuild \
     ENABLE_HARDENED_RUNTIME=NO \
     build
 
+# Xcode 会注册未安装的 Release 副本，避免它的 Widget 版本覆盖已安装版的注册信息。
+LSREGISTER=/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister
+if [[ -x "$LSREGISTER" ]]; then
+    "$LSREGISTER" -u "$APP" || echo "警告：未能注销 DerivedData 中的 eul 构建副本。" >&2
+fi
+
 # LaunchAtLogin 4.2.0 的复制脚本在 CODE_SIGN_ENTITLEMENTS 非空时会用
 # "Sign to Run Locally" 签名 helper，该名称对 codesign 无效，且脚本随后修改了
 # Info.plist，导致嵌套签名无效。这里用 ad-hoc 重新签名 helper。
@@ -56,6 +62,15 @@ codesign --force --sign - --entitlements "$ROOT/eul/eul.entitlements" "$APP"
 codesign --verify --deep --strict "$APP"
 
 VERSION="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP/Contents/Info.plist")"
+BUILD="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$APP/Contents/Info.plist")"
+for KIND in Cpu Memory Network Battery; do
+    INFO="$APP/Contents/PlugIns/${KIND}WidgetExtension.appex/Contents/Info.plist"
+    if [[ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$INFO")" != "$VERSION" ||
+          "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$INFO")" != "$BUILD" ]]; then
+        echo "${KIND}Widget 缺失或版本与 eul $VERSION ($BUILD) 不一致，停止打包。" >&2
+        exit 1
+    fi
+done
 DMG="$DIST/eul-$VERSION.dmg"
 STAGE="$(mktemp -d "${TMPDIR:-/tmp}/eul-dmg.XXXXXX")"
 trap 'rm -rf "$STAGE"' EXIT

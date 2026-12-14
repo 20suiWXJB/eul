@@ -14,7 +14,7 @@ struct StatusBarView: SizeChangeView {
     var onSizeChange: ((CGSize) -> Void)?
 
     var spacing: CGFloat {
-        preferenceStore.fontDesign == .default ? 12 : 10
+        preferenceStore.fontDesign == .default ? 10 : 8
     }
 
     var body: some View {
@@ -32,8 +32,9 @@ struct StatusBarView: SizeChangeView {
                 preferenceStore.upgradeMethod == .showInStatusBar,
                 preferenceStore.updateStatus == .available
             {
-                Image("Upgrade")
+                Image(systemName: "arrow.up.circle.fill")
                     .resizable()
+                    .accessibilityLabel("ui.new_version".localized())
                     .frame(width: 12, height: 12)
             }
         }

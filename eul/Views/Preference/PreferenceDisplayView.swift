@@ -1,105 +1,52 @@
-//
-//  PreferenceDisplayView.swift
-//  eul
-//
-//  Created by Gao Sun on 2020/8/15.
-//  Copyright © 2020 Gao Sun. All rights reserved.
-//
-
-import Localize_Swift
-import SharedLibrary
 import SwiftUI
 
 extension Preference {
     struct DisplayView: View {
-        let temperatureUnits: [TemperatureUnit] = [.celius, .fahrenheit]
-        let textDisplays = TextDisplay.allCases
-        let fontDesigns = FontDesign.allCases
-        let appearanceMode = appearance.allCases
-        @EnvironmentObject var preference: PreferenceStore
+        @EnvironmentObject private var preference: PreferenceStore
+        @EnvironmentObject private var cpu: CpuStore
+        @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
         var body: some View {
-            VStack(alignment: .leading, spacing: 12) {
-                Picker("language".localized(), selection: $preference.language) {
-                    ForEach(PreferenceStore.availableLanguages, id: \.self) {
-                        Text("language.\($0)".localized())
-                            .tag($0)
-                    }
-                }
-                .frame(width: 200)
-                Picker("temp.temperature".localized(), selection: $preference.temperatureUnit) {
-                    ForEach(temperatureUnits, id: \.self) {
-                        Text($0.description)
-                            .tag($0)
-                    }
-                }
-                .frame(width: 200)
-                Picker("text_display".localized(), selection: $preference.textDisplay) {
-                    ForEach(textDisplays) {
-                        Text($0.description)
-                            .tag($0)
-                    }
-                }
-                .frame(width: 200)
-                .frame(width: 200)
-                Picker("font_design".localized(), selection: $preference.fontDesign) {
-                    ForEach(fontDesigns) {
-                        Text($0.description)
-                            .tag($0)
-                    }
-                }
-                .frame(width: 200)
-                // Disable in Catalina to avoid protential crash
-                if #available(OSX 11, *) {
+            SettingGroup {
+                SettingRow(title: "appearance.mode".localized()) {
                     Picker("appearance.mode".localized(), selection: $preference.appearanceMode) {
-                        ForEach(appearanceMode) {
-                            Text($0.description)
-                                .tag($0)
-                        }
-                    }
-                    .frame(width: 200)
+                        ForEach(Preference.appearance.allCases) { Text($0.description).tag($0) }
+                    }.pickerStyle(.segmented).frame(width: 228, alignment: .trailing)
                 }
-                Toggle(isOn: $preference.showStatusBarUnit) {
-                    Text("show_status_bar_unit".localized())
+                SettingRow(title: "font_design".localized()) {
+                    Picker("font_design".localized(), selection: $preference.fontDesign) {
+                        ForEach(FontDesign.allCases) { Text($0.description).tag($0) }
+                    }.frame(width: 228, alignment: .trailing)
                 }
-
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("ui.liquid_glass_style".localized())
-                    Picker("ui.liquid_glass_style".localized(), selection: $preference.liquidGlassStyle) {
-                        ForEach(LiquidGlassStyle.allCases) { style in
-                            Text("ui.liquid_glass_style.\(style.rawValue)".localized())
-                                .tag(style)
-                        }
-                    }
-                    .labelsHidden()
-                    .pickerStyle(.segmented)
-                    .frame(width: 200)
-                }
-
-                // Liquid Glass intensity. 0.2 is still a visible glass card;
-                // 1.0 gives the strongest rim, sheen and shadow.
-                VStack(alignment: .leading, spacing: 6) {
+                Divider()
+                SettingRow(title: "Module contrast".localized()) {
                     HStack {
-                        Text("ui.liquid_glass_intensity".localized())
-                        Spacer()
-                        Text(String(format: "%.0f%%", preference.liquidGlassIntensity * 100))
-                            .foregroundColor(.secondary)
-                    }
-                    .frame(width: 200)
-                    Slider(
-                        value: $preference.liquidGlassIntensity,
-                        in: PreferenceStore.liquidGlassIntensityRange,
-                        step: 0.05
-                    )
-                    .frame(width: 200)
-                    LiquidGlassPreview(
-                        intensity: preference.liquidGlassIntensity,
-                        style: preference.liquidGlassStyle
-                    )
-                    .frame(width: 200, height: 56)
+                        Slider(value: $preference.panel.contrast, in: 0...1, step: 0.05)
+                            .accessibilityLabel("Module contrast".localized())
+                        Text(String(format: "%.0f%%", preference.panel.contrast * 100))
+                            .monospacedDigit().frame(width: 44, alignment: .trailing)
+                    }.frame(width: 228, alignment: .trailing)
+                }
+                SettingRow(title: "Density".localized()) {
+                    Picker("Density".localized(), selection: $preference.panel.density) {
+                        ForEach(PanelPreferences.Density.allCases, id: \.self) {
+                            Text($0.rawValue.capitalized.localized()).tag($0)
+                        }
+                    }.pickerStyle(.segmented).frame(width: 228, alignment: .trailing)
+                }
+                SettingRow(title: "Animations".localized()) {
+                    Toggle("Animations".localized(), isOn: $preference.panel.motion).disabled(reduceMotion)
                 }
             }
-            .padding(.vertical, 8)
+            Text("Preview".localized()).font(.headline)
+            VStack(alignment: .leading, spacing: 0) {
+                Label("component.cpu".localized(), systemImage: EulMenuComponent.CPU.symbol).font(.headline)
+                UsageSummary(component: .CPU, value: cpu.usageString, points: cpu.usageHistory)
+            }
+            .font(.system(size: 13, design: preference.fontDesign.value)).monospacedDigit()
+            .padding(.horizontal, 14).padding(.vertical, 12)
+            .modifier(GlassSection()).frame(width: preference.panel.density.width - 20)
+            .frame(maxWidth: .infinity)
         }
     }
 }
